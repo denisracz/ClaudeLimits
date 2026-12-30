@@ -10,7 +10,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - Show the full message below an account that could not be read, instead of a cut-off "Session expired"
-- Explain that signing out in the browser also ends the session in ClaudeLimits
+- Explain that signing out in the browser also ends the session in ClaudeLimits. To use several accounts, sign in to each one in its own browser profile and stay signed in
+
+### Changed
+
+- State in the README that Anthropic does not allow other developers' apps to store Claude session tokens
 
 ## [2.1.0] - 2026-12-30
 

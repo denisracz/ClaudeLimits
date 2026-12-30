@@ -35,7 +35,7 @@ After an update, macOS may ask again whether ClaudeLimits can read its Keychain 
 
 ## Set up
 
-1. Sign in to [claude.ai](https://claude.ai) in your browser.
+1. Sign in to [claude.ai](https://claude.ai) in your browser and stay signed in. Signing out [disconnects ClaudeLimits](#several-accounts).
 2. Open ClaudeLimits and choose **Import from Browser**.
 
 <p align="center">
@@ -54,7 +54,14 @@ If the import fails, paste the session key yourself. Open the browser's develope
   <img src="docs/accounts.png" width="320" alt="Popover with a work and a private account, each with its session and weekly limit">
 </p>
 
-Sign in to each account in its own browser or browser profile, and stay signed in: when you sign out of claude.ai, Claude ends the session for ClaudeLimits too. Then choose **Settings > Add from Browser**. ClaudeLimits adds the accounts it does not know yet.
+> [!IMPORTANT]
+> Don't switch accounts by signing out of claude.ai. Signing out ends that session, and ClaudeLimits loses the account within minutes. Use one browser profile per account instead.
+
+1. Click your profile picture in Edge, Chrome or another browser and add a second profile.
+2. Sign in to claude.ai there with the second account. Leave the first one signed in.
+3. In ClaudeLimits, choose **Settings > Add from Browser**. It reads all profiles and adds the accounts it does not know yet.
+
+Two different browsers work as well, one for each account.
 
 With two or more accounts, the popover shows one card per account with its email address. You can give each account a title in settings; team accounts start with the company name. Alerts begin with the title, or the email address when there is none. **Menu Bar Shows** sets what the icon displays:
 
@@ -62,7 +69,7 @@ With two or more accounts, the popover shows one card per account with its email
 - **Fullest account**: the one closest to its limit
 - **All accounts**: side by side, each with its title if it has up to four characters, otherwise with the initial
 
-When a session expires, only that card asks you to sign in again. Sign in to claude.ai in your browser and choose **Sign in again**.
+When a session ends, only that card asks you to sign in again. Sign in to claude.ai in the browser profile of that account and choose **Sign in again**.
 
 ## Settings and alerts
 
@@ -102,7 +109,7 @@ jq -r '(.session_usage // .weekly_usage).utilization' ~/.claudelimits/usage.json
 - The session keys are stored in the macOS Keychain and sent only to claude.ai.
 - Email addresses and titles are stored in the app's settings on your Mac, only to label the accounts.
 - The usage file is not encrypted. It holds percentages and times, nothing else.
-- The app reads Claude's web API with your browser session. This may violate Anthropic's terms, and access can stop working at any time. Use it at your own risk.
+- The app reads Claude's web API with your browser session. Anthropic [does not allow](https://code.claude.com/docs/en/legal-and-compliance) other developers' apps to store Claude session tokens, and this app does. Access can stop working at any time. Use it at your own risk.
 
 ## Build
 
