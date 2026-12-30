@@ -1,5 +1,7 @@
 # ClaudeLimits
 
+![ClaudeLimits](docs/heading.png)
+
 Your Claude usage limits in the macOS menu bar: the 5-hour session, the weekly limit, and when each one resets.
 
 <p align="center">
@@ -35,9 +37,26 @@ After an update, macOS may ask again whether ClaudeLimits can read its Keychain 
 1. Sign in to [claude.ai](https://claude.ai) in your browser.
 2. Open ClaudeLimits and choose **Import from Browser**.
 
+<p align="center">
+  <img src="docs/setup-wizard.png" width="380" alt="Setup window with the Import from Browser button">
+</p>
+
 Chromium browsers ask for access to their "Safe Storage" Keychain entry, which decrypts the cookies. Safari may need Full Disk Access.
 
 If the import fails, paste the session key yourself. Open the browser's developer tools on claude.ai, find the cookies for `https://claude.ai`, and copy the value of `sessionKey`. It starts with `sk-ant-`.
+
+## Settings and alerts
+
+Pick how often the app checks and which of the six icon styles the menu bar shows. ClaudeLimits warns you at 75% and 90% of the session unless you change the thresholds.
+
+<p align="center">
+  <img src="docs/settings-general.png" width="380" alt="General settings with refresh interval and icon styles">
+  <img src="docs/settings-notifications.png" width="380" alt="Notification settings with warning and critical thresholds">
+</p>
+
+<p align="center">
+  <img src="docs/notifications.png" width="450" alt="Critical and warning notifications from ClaudeLimits">
+</p>
 
 ## Use the numbers elsewhere
 
