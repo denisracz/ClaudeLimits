@@ -10,12 +10,10 @@ import Security
 
 /// Actor-isolated repository for secure Keychain operations
 actor KeychainRepository: KeychainRepositoryProtocol {
-    private let serviceName = "com.claudemeter.sessionkey"
+    private let serviceName = "com.claudelimits.sessionkey"
 
     /// Save session key to Keychain with security attributes.
-    /// Uses the app's default Keychain access group (no custom agrp).
-    /// The previous `$(AppIdentifierPrefix)com.claudemeter` literal never expanded
-    /// in Swift source and broke saves for ad-hoc / unsigned local builds.
+    /// Uses the app's default Keychain access group.
     func save(sessionKey: String, account: String) async throws {
         guard let data = sessionKey.data(using: .utf8) else {
             throw KeychainError.saveFailed(OSStatus: errSecParam)

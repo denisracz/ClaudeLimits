@@ -21,14 +21,14 @@ actor CacheRepository: CacheRepositoryProtocol {
             in: .userDomainMask
         ).first!
 
-        let cacheDir = appSupport.appendingPathComponent("com.claudemeter", isDirectory: true)
+        let cacheDir = appSupport.appendingPathComponent("com.claudelimits", isDirectory: true)
         try? fileManager.createDirectory(at: cacheDir, withIntermediateDirectories: true)
 
         self.diskCacheURL = cacheDir.appendingPathComponent("usage_cache.json")
 
-        // Public JSON export at ~/.claudemeter/usage.json for external tools
+        // Public JSON export at ~/.claudelimits/usage.json for external tools
         let homeDir = fileManager.homeDirectoryForCurrentUser
-        let publicDir = homeDir.appendingPathComponent(".claudemeter", isDirectory: true)
+        let publicDir = homeDir.appendingPathComponent(".claudelimits", isDirectory: true)
         try? fileManager.createDirectory(at: publicDir, withIntermediateDirectories: true)
         self.publicJSONURL = publicDir.appendingPathComponent("usage.json")
     }

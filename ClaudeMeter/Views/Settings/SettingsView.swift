@@ -241,7 +241,7 @@ struct SettingsView: View {
                     Text("Menu Bar Icon Style")
                         .font(.subheadline)
 
-                    Text("Choose how ClaudeMeter appears in the menu bar")
+                    Text("Choose how ClaudeLimits appears in the menu bar")
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }
@@ -276,7 +276,7 @@ struct SettingsView: View {
             VStack(alignment: .leading, spacing: 4) {
                 Text("Start at Login")
                     .font(.subheadline)
-                Text("Automatically launch ClaudeMeter when you log in")
+                Text("Automatically launch ClaudeLimits when you log in")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
@@ -505,7 +505,7 @@ struct SettingsView: View {
 
             // App Name & Version
             VStack(spacing: 8) {
-                Text("ClaudeMeter")
+                Text("ClaudeLimits")
                     .font(.system(size: 28, weight: .semibold))
 
                 if let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String,
@@ -518,7 +518,7 @@ struct SettingsView: View {
 
             // Copyright
             VStack(spacing: 4) {
-                Text("© 2025 Edd Mann")
+                Text("Based on ClaudeMeter, © 2025 Edd Mann")
                     .font(.caption)
                     .foregroundStyle(.secondary)
 
@@ -528,7 +528,7 @@ struct SettingsView: View {
             }
 
             // Project Link
-            Link(destination: URL(string: "https://github.com/eddmann/ClaudeMeter")!) {
+            Link(destination: URL(string: "https://github.com/denisracz/ClaudeLimits")!) {
                 HStack {
                     Image(systemName: "link.circle.fill")
                     Text("View Project on GitHub")
