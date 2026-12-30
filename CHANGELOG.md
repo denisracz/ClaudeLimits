@@ -5,6 +5,23 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.0.0] - 2026-12-30
+
+First release as ClaudeLimits, a fork of ClaudeMeter 1.4.0.
+
+### Changed
+
+- Rename the app to ClaudeLimits, with its own bundle ID, Keychain entry and settings; set it up once after switching from ClaudeMeter
+- Move the usage export to `~/.claudelimits/usage.json`
+
+### Fixed
+
+- Stop failing with "Failed to parse server response" when the account has no 5-hour session limit (`five_hour` is `null`); the 5-hour card is hidden and the menu bar icon and notifications follow the weekly limit instead
+- Accept usage reset timestamps without fractional seconds
+- Ask for a new session key only when Claude rejects the current one, not when a response cannot be read
+- Recognise an expired session that Claude reports as 403
+- Save the session key in builds without an Apple certificate
+
 ## [1.4.0] - 2026-05-19
 
 ### Added
@@ -150,6 +167,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Smart notifications with configurable alerts at warning and critical thresholds (defaults: 75% and 90%)
 - Auto-refresh with automatic usage updates every 1-10 minutes (customizable)
 
+[2.0.0]: https://github.com/denisracz/ClaudeLimits/compare/v1.4.0...v2.0.0
 [1.4.0]: https://github.com/eddmann/ClaudeMeter/compare/v1.3.2...v1.4.0
 [1.3.2]: https://github.com/eddmann/ClaudeMeter/compare/v1.3.1...v1.3.2
 [1.3.1]: https://github.com/eddmann/ClaudeMeter/compare/v1.3.0...v1.3.1
