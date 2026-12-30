@@ -9,23 +9,28 @@ import Foundation
 @testable import ClaudeLimits
 
 actor CacheRepositoryFake: CacheRepositoryProtocol {
-    var cachedData: UsageData?
-    var lastKnownData: UsageData?
+    private var cachedData: [UUID: UsageData] = [:]
+    private var lastKnownData: [UUID: UsageData] = [:]
 
-    func get() async -> UsageData? {
-        cachedData
+    func get(for accountId: UUID) async -> UsageData? {
+        cachedData[accountId]
     }
 
-    func set(_ data: UsageData) async {
-        cachedData = data
-        lastKnownData = data
+    func set(_ data: UsageData, for accountId: UUID) async {
+        cachedData[accountId] = data
+        lastKnownData[accountId] = data
     }
 
-    func invalidate() async {
-        cachedData = nil
+    func invalidate(for accountId: UUID) async {
+        cachedData[accountId] = nil
     }
 
-    func getLastKnown() async -> UsageData? {
-        lastKnownData
+    func getLastKnown(for accountId: UUID) async -> UsageData? {
+        lastKnownData[accountId]
+    }
+
+    func remove(for accountId: UUID) async {
+        cachedData[accountId] = nil
+        lastKnownData[accountId] = nil
     }
 }

@@ -21,7 +21,16 @@ struct AppSettings: Codable, Equatable, Sendable {
     /// Whether this is first launch
     var isFirstLaunch: Bool
 
-    /// Last known organization ID (cached)
+    /// Accounts in the order they were added
+    var accounts: [ClaudeAccount]
+
+    /// Account shown in the menu bar (the first one when nil)
+    var selectedAccountId: UUID?
+
+    /// Which accounts the menu bar icon shows
+    var menuBarAccountMode: MenuBarAccountMode
+
+    /// Organization of the single account in 2.0.x, read once to take that account over
     var cachedOrganizationId: UUID?
 
     /// Whether to show Sonnet usage in the popover
@@ -38,6 +47,9 @@ struct AppSettings: Codable, Equatable, Sendable {
         hasNotificationsEnabled: true,
         notificationThresholds: .default,
         isFirstLaunch: true,
+        accounts: [],
+        selectedAccountId: nil,
+        menuBarAccountMode: .selected,
         cachedOrganizationId: nil,
         isSonnetUsageShown: false,
         iconStyle: .battery,
@@ -49,6 +61,9 @@ struct AppSettings: Codable, Equatable, Sendable {
         case hasNotificationsEnabled = "notifications_enabled"
         case notificationThresholds = "notification_thresholds"
         case isFirstLaunch = "is_first_launch"
+        case accounts
+        case selectedAccountId = "selected_account_id"
+        case menuBarAccountMode = "menu_bar_account_mode"
         case cachedOrganizationId = "cached_organization_id"
         case isSonnetUsageShown = "show_sonnet_usage"
         case iconStyle = "icon_style"
@@ -65,6 +80,9 @@ extension AppSettings {
         hasNotificationsEnabled = try container.decodeIfPresent(Bool.self, forKey: .hasNotificationsEnabled) ?? defaults.hasNotificationsEnabled
         notificationThresholds = try container.decodeIfPresent(NotificationThresholds.self, forKey: .notificationThresholds) ?? defaults.notificationThresholds
         isFirstLaunch = try container.decodeIfPresent(Bool.self, forKey: .isFirstLaunch) ?? defaults.isFirstLaunch
+        accounts = try container.decodeIfPresent([ClaudeAccount].self, forKey: .accounts) ?? defaults.accounts
+        selectedAccountId = try container.decodeIfPresent(UUID.self, forKey: .selectedAccountId)
+        menuBarAccountMode = (try? container.decodeIfPresent(MenuBarAccountMode.self, forKey: .menuBarAccountMode)) ?? defaults.menuBarAccountMode
         cachedOrganizationId = try container.decodeIfPresent(UUID.self, forKey: .cachedOrganizationId)
         isSonnetUsageShown = try container.decodeIfPresent(Bool.self, forKey: .isSonnetUsageShown) ?? defaults.isSonnetUsageShown
         iconStyle = try container.decodeIfPresent(IconStyle.self, forKey: .iconStyle) ?? defaults.iconStyle

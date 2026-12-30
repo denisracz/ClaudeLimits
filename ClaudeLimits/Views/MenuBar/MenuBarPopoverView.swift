@@ -15,8 +15,12 @@ struct MenuBarPopoverView: View {
     var body: some View {
         if appModel.isSetupComplete {
             UsagePopoverView(appModel: appModel, onRequestClose: onRequestClose)
-        } else {
+        } else if appModel.isReady {
             SetupWizardView(appModel: appModel)
+        } else {
+            // After an update macOS can ask for Keychain access before the accounts are known
+            ProgressView()
+                .frame(width: 320, height: 160)
         }
     }
 }

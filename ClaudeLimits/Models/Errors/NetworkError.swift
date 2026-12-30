@@ -17,6 +17,16 @@ enum NetworkError: LocalizedError {
     case decodingFailed(underlyingError: Error)
     case networkUnavailable
 
+    /// Whether the same request can work a moment later
+    var isTemporary: Bool {
+        switch self {
+        case .networkUnavailable, .rateLimitExceeded:
+            return true
+        default:
+            return false
+        }
+    }
+
     var errorDescription: String? {
         switch self {
         case .invalidURL:

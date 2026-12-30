@@ -20,13 +20,13 @@ enum AppError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .noSessionKey:
-            return "No session key found. Please complete setup."
+            return "No Claude session is stored for this account."
         case .networkError(let error):
             return error.localizedDescription
         case .keychainError(let error):
             return error.localizedDescription
         case .sessionKeyInvalid:
-            return "Session key is invalid or expired. Please update in settings."
+            return "Your Claude session has expired."
         case .apiResponseInvalid:
             return "Unable to parse usage data from server."
         case .organizationNotFound:
@@ -52,7 +52,7 @@ enum AppError: LocalizedError {
         case .noSessionKey:
             return "Complete Setup"
         case .sessionKeyInvalid:
-            return "Update Session Key"
+            return "Sign In Again"
         case .networkError:
             return "Retry"
         case .organizationNotFound:

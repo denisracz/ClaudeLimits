@@ -9,32 +9,42 @@ import Foundation
 @testable import ClaudeLimits
 
 actor KeychainRepositoryFake: KeychainRepositoryProtocol {
-    var sessionKey: String?
-    var hasSessionKey: Bool = false
+    private(set) var items: [String: String]
+    private(set) var readCount: Int = 0
+    var isSavingBroken: Bool
+    /// The user refuses the macOS prompt: the item exists, but reading it fails
+    var isReadingRefused: Bool
+
+    init(items: [String: String] = [:], isSavingBroken: Bool = false, isReadingRefused: Bool = false) {
+        self.items = items
+        self.isSavingBroken = isSavingBroken
+        self.isReadingRefused = isReadingRefused
+    }
 
     func save(sessionKey: String, account: String) async throws {
-        self.sessionKey = sessionKey
-        hasSessionKey = true
+        guard !isSavingBroken else {
+            throw KeychainError.saveFailed(OSStatus: -1)
+        }
+        items[account] = sessionKey
     }
 
     func retrieve(account: String) async throws -> String {
-        guard let sessionKey else {
+        readCount += 1
+        guard !isReadingRefused, let sessionKey = items[account] else {
             throw KeychainError.notFound
         }
         return sessionKey
     }
 
     func update(sessionKey: String, account: String) async throws {
-        self.sessionKey = sessionKey
-        hasSessionKey = true
+        try await save(sessionKey: sessionKey, account: account)
     }
 
     func delete(account: String) async throws {
-        sessionKey = nil
-        hasSessionKey = false
+        items[account] = nil
     }
 
     func exists(account: String) async -> Bool {
-        hasSessionKey
+        items[account] != nil
     }
 }

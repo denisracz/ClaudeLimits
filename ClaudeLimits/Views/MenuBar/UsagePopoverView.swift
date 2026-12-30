@@ -46,87 +46,10 @@ struct UsagePopoverView: View {
 
             Divider()
 
-            // Error banner
-            if let errorMessage = appModel.errorMessage {
-                VStack(alignment: .leading, spacing: 8) {
-                    HStack(spacing: 8) {
-                        Image(systemName: "exclamationmark.triangle.fill")
-                            .foregroundColor(.orange)
-                        Text(errorMessage)
-                            .font(.callout)
-                            .foregroundColor(.primary)
-
-                        Spacer()
-                    }
-
-                    HStack(spacing: 8) {
-                        // Retry button for recoverable errors
-                        Button("Retry") {
-                            Task {
-                                await appModel.refreshUsage(forceRefresh: true)
-                            }
-                        }
-                        .buttonStyle(.bordered)
-
-                        // Only offer a new key when Claude rejected the current one
-                        if appModel.needsSessionKeyUpdate {
-                            Button("Update Session Key") {
-                                openSettingsFront()
-                            }
-                            .buttonStyle(.borderedProminent)
-                        }
-                    }
-                }
-                .padding()
-                .background(Color.orange.opacity(0.1))
-
-                Divider()
-            }
-
-            // Content
-            if let usageData = appModel.usageData {
-                ScrollView {
-                    VStack(spacing: 16) {
-                        // Session usage card (hidden when the account has no 5-hour limit)
-                        if let sessionUsage = usageData.sessionUsage {
-                            UsageCardView(
-                                title: "5-Hour Session",
-                                usageLimit: sessionUsage,
-                                icon: "gauge.with.dots.needle.67percent",
-                                windowDuration: Constants.Pacing.sessionWindow
-                            )
-                        }
-
-                        // Weekly usage card
-                        UsageCardView(
-                            title: "Weekly Usage",
-                            usageLimit: usageData.weeklyUsage,
-                            icon: "calendar",
-                            windowDuration: Constants.Pacing.weeklyWindow
-                        )
-
-                        // Sonnet usage card (conditional rendering)
-                        if appModel.settings.isSonnetUsageShown, let sonnetUsage = usageData.sonnetUsage {
-                            UsageCardView(
-                                title: "Weekly Sonnet",
-                                usageLimit: sonnetUsage,
-                                icon: "sparkles",
-                                windowDuration: Constants.Pacing.weeklyWindow
-                            )
-                        }
-                    }
-                    .padding()
-                }
+            if let account = appModel.settings.accounts.first, appModel.settings.accounts.count == 1 {
+                singleAccount(account, state: appModel.state(of: account))
             } else {
-                // Loading state
-                VStack(spacing: 16) {
-                    ProgressView()
-                    Text("Loading usage data...")
-                        .font(.callout)
-                        .foregroundColor(.secondary)
-                }
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .padding()
+                accountCards
             }
 
             Divider()
@@ -151,10 +74,128 @@ struct UsagePopoverView: View {
             }
             .padding()
         }
-        .frame(width: 320, height: 460)
+        .frame(width: 320, height: appModel.settings.accounts.count == 1 ? 460 : nil)
         .background(Color(nsColor: .windowBackgroundColor))
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Usage Dashboard")
+    }
+
+    /// Large cards, as long as there is only one account
+    @ViewBuilder
+    private func singleAccount(_ account: ClaudeAccount, state: AccountState) -> some View {
+        // Error banner
+        if let errorMessage = state.errorMessage {
+            VStack(alignment: .leading, spacing: 8) {
+                HStack(spacing: 8) {
+                    Image(systemName: "exclamationmark.triangle.fill")
+                        .foregroundColor(.orange)
+                    Text(errorMessage)
+                        .font(.callout)
+                        .foregroundColor(.primary)
+
+                    Spacer()
+                }
+
+                HStack(spacing: 8) {
+                    // Retry button for recoverable errors
+                    Button("Retry") {
+                        Task {
+                            await appModel.refreshUsage(forceRefresh: true)
+                        }
+                    }
+                    .buttonStyle(.bordered)
+
+                    // Only offer this when Claude rejected the current session
+                    if state.isSessionExpired {
+                        Button("Sign in again") {
+                            Task {
+                                await appModel.signInAgain(to: account)
+                            }
+                        }
+                        .buttonStyle(.borderedProminent)
+                        .disabled(appModel.isAddingAccounts)
+                    }
+                }
+            }
+            .padding()
+            .background(Color.orange.opacity(0.1))
+
+            Divider()
+        }
+
+        // Content
+        if let usageData = state.usageData {
+            ScrollView {
+                VStack(spacing: 16) {
+                    // Session usage card (hidden when the account has no 5-hour limit)
+                    if let sessionUsage = usageData.sessionUsage {
+                        UsageCardView(
+                            title: "5-Hour Session",
+                            usageLimit: sessionUsage,
+                            icon: "gauge.with.dots.needle.67percent",
+                            windowDuration: Constants.Pacing.sessionWindow
+                        )
+                    }
+
+                    // Weekly usage card
+                    UsageCardView(
+                        title: "Weekly Usage",
+                        usageLimit: usageData.weeklyUsage,
+                        icon: "calendar",
+                        windowDuration: Constants.Pacing.weeklyWindow
+                    )
+
+                    // Sonnet usage card (conditional rendering)
+                    if appModel.settings.isSonnetUsageShown, let sonnetUsage = usageData.sonnetUsage {
+                        UsageCardView(
+                            title: "Weekly Sonnet",
+                            usageLimit: sonnetUsage,
+                            icon: "sparkles",
+                            windowDuration: Constants.Pacing.weeklyWindow
+                        )
+                    }
+                }
+                .padding()
+            }
+        } else {
+            // Loading state
+            VStack(spacing: 16) {
+                ProgressView()
+                Text("Loading usage data...")
+                    .font(.callout)
+                    .foregroundColor(.secondary)
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .padding()
+        }
+    }
+
+    private var accountCards: some View {
+        ScrollView {
+            VStack(spacing: 12) {
+                ForEach(appModel.settings.accounts) { account in
+                    AccountCardView(
+                        account: account,
+                        state: appModel.state(of: account),
+                        isSonnetUsageShown: appModel.settings.isSonnetUsageShown,
+                        isSelected: appModel.settings.menuBarAccountMode == .selected
+                            ? account.id == appModel.selectedAccount?.id
+                            : nil,
+                        isSignInDisabled: appModel.isAddingAccounts,
+                        onSelect: { appModel.selectAccount(account) },
+                        onSignInAgain: {
+                            Task {
+                                await appModel.signInAgain(to: account)
+                            }
+                        }
+                    )
+                }
+            }
+            .padding()
+        }
+        // As high as the cards, scrolling only when there are many
+        .frame(maxHeight: 440)
+        .fixedSize(horizontal: false, vertical: true)
     }
 
     private func openSettingsFront() {

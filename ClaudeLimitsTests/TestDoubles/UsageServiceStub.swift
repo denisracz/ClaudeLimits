@@ -9,38 +9,42 @@ import Foundation
 @testable import ClaudeLimits
 
 actor UsageServiceStub: UsageServiceProtocol {
-    let fetchUsageResult: Result<UsageData, Error>
-    let isSessionKeyValid: Bool
-    let organizations: [Organization]
+    /// Usage per organization, nil when it has no limits
+    private var usage: [UUID: Result<UsageData?, Error>]
+
+    /// Organizations per session key. Claude rejects all other keys.
+    private var organizations: [String: Result<[Organization], Error>]
 
     init(
-        fetchUsageResult: Result<UsageData, Error>,
-        organizations: [Organization] = [],
-        isSessionKeyValid: Bool = true
+        usage: [UUID: Result<UsageData?, Error>] = [:],
+        organizations: [String: Result<[Organization], Error>] = [:]
     ) {
-        self.fetchUsageResult = fetchUsageResult
+        self.usage = usage
         self.organizations = organizations
-        self.isSessionKeyValid = isSessionKeyValid
     }
 
-    func fetchUsage(forceRefresh: Bool) async throws -> UsageData {
-        switch fetchUsageResult {
-        case .success(let data):
-            return data
-        case .failure(let error):
-            throw error
+    func setUsage(_ result: Result<UsageData?, Error>, for accountId: UUID) {
+        usage[accountId] = result
+    }
+
+    func fetchUsage(for account: ClaudeAccount, forceRefresh: Bool) async throws -> UsageData {
+        guard let usageData = try usage[account.id]?.get() else {
+            throw TestError(message: TestConstants.unexpectedErrorMessage)
         }
+        return usageData
     }
 
-    func fetchOrganizations() async throws -> [Organization] {
-        organizations
+    func fetchUsage(organizationId: UUID, sessionKey: SessionKey) async throws -> UsageData? {
+        guard let result = usage[organizationId] else { return nil }
+        return try result.get()
     }
 
     func fetchOrganizations(sessionKey: SessionKey) async throws -> [Organization] {
-        organizations
+        guard let result = organizations[sessionKey.value] else {
+            throw NetworkError.authenticationFailed
+        }
+        return try result.get()
     }
 
-    func validateSessionKey(_ sessionKey: SessionKey) async throws -> Bool {
-        isSessionKeyValid
-    }
+    func removeCachedUsage(for accountId: UUID) async {}
 }

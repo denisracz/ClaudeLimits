@@ -71,6 +71,8 @@ final class MenuBarManager {
             self?.closePopover()
         }
         let hostingController = NSHostingController(rootView: popoverView)
+        // The popover is as high as its accounts need
+        hostingController.sizingOptions = .preferredContentSize
 
         let popover = NSPopover()
         popover.contentViewController = hostingController
@@ -96,10 +98,7 @@ final class MenuBarManager {
 
     private func observeIconUpdates() {
         withObservationTracking {
-            _ = appModel.usageData
-            _ = appModel.isLoading
-            _ = appModel.settings.iconStyle
-            _ = appModel.settings.isColoredIcon
+            _ = appModel.menuBarIcon
         } onChange: { [weak self] in
             Task { @MainActor [weak self] in
                 guard let self else { return }
@@ -112,58 +111,15 @@ final class MenuBarManager {
     private func updateIcon() {
         guard let button = statusItem?.button else { return }
 
-        let percentage = clamped(appModel.usageData?.primaryUsage.percentage ?? 0)
-        let weeklyPercentage = clamped(appModel.usageData?.weeklyUsage.percentage ?? 0)
-        let status = appModel.usageData?.primaryStatus ?? .safe
-        let hasSessionLimit = appModel.usageData.map { $0.sessionUsage != nil } ?? true
-        let isStale = appModel.usageData?.isStale ?? false
-        let isLoading = appModel.isLoading
-        let style = appModel.settings.iconStyle
-        let isColored = appModel.settings.isColoredIcon
-
-        if let cachedImage = iconCache.get(
-            percentage: percentage,
-            status: status,
-            isLoading: isLoading,
-            isStale: isStale,
-            iconStyle: style,
-            weeklyPercentage: weeklyPercentage,
-            hasSessionLimit: hasSessionLimit,
-            isColored: isColored
-        ) {
+        let content = appModel.menuBarIcon
+        if let cachedImage = iconCache.get(content) {
             button.image = cachedImage
             return
         }
 
-        let image = iconRenderer.render(
-            percentage: percentage,
-            status: status,
-            isLoading: isLoading,
-            isStale: isStale,
-            iconStyle: style,
-            weeklyPercentage: weeklyPercentage,
-            hasSessionLimit: hasSessionLimit,
-            isColored: isColored
-        )
-
-        iconCache.set(
-            image,
-            percentage: percentage,
-            status: status,
-            isLoading: isLoading,
-            isStale: isStale,
-            iconStyle: style,
-            weeklyPercentage: weeklyPercentage,
-            hasSessionLimit: hasSessionLimit,
-            isColored: isColored
-        )
-
+        let image = iconRenderer.render(content)
+        iconCache.set(image, for: content)
         button.image = image
-    }
-
-
-    private func clamped(_ value: Double) -> Double {
-        max(0, min(value, 100))
     }
 
     // MARK: - Popover Control

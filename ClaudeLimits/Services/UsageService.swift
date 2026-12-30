@@ -13,8 +13,7 @@ actor UsageService: UsageServiceProtocol {
     private static let logger = Logger(subsystem: "com.claudelimits", category: "UsageService")
     private let networkService: NetworkServiceProtocol
     private let cacheRepository: CacheRepositoryProtocol
-    private let keychainRepository: KeychainRepositoryProtocol
-    private let settingsRepository: SettingsRepositoryProtocol
+    private let sessionKeyStore: SessionKeyStore
 
     private let maxRetries = Constants.Network.maxRetries
     private let baseURL = "https://claude.ai/api"
@@ -22,57 +21,70 @@ actor UsageService: UsageServiceProtocol {
     init(
         networkService: NetworkServiceProtocol,
         cacheRepository: CacheRepositoryProtocol,
-        keychainRepository: KeychainRepositoryProtocol,
-        settingsRepository: SettingsRepositoryProtocol
+        sessionKeyStore: SessionKeyStore
     ) {
         self.networkService = networkService
         self.cacheRepository = cacheRepository
-        self.keychainRepository = keychainRepository
-        self.settingsRepository = settingsRepository
+        self.sessionKeyStore = sessionKeyStore
     }
 
-    /// Fetch usage data with cache integration and exponential backoff retry
-    func fetchUsage(forceRefresh: Bool = false) async throws -> UsageData {
-        let sessionKeyString: String
+    /// Fetch usage data of an account with cache integration
+    func fetchUsage(for account: ClaudeAccount, forceRefresh: Bool = false) async throws -> UsageData {
+        let storedKey: String?
         do {
-            sessionKeyString = try await keychainRepository.retrieve(account: "default")
-        } catch KeychainError.notFound {
-            throw AppError.noSessionKey
+            storedKey = try await sessionKeyStore.sessionKey(for: account.id)
         } catch let error as KeychainError {
             throw AppError.keychainError(error)
         }
-
-        let sessionKey = try SessionKey(sessionKeyString)
+        guard let storedKey else {
+            throw AppError.noSessionKey
+        }
+        let sessionKey = try SessionKey(storedKey)
 
         // Clear cache if force refresh is requested
         if forceRefresh {
-            await cacheRepository.invalidate()
+            await cacheRepository.invalidate(for: account.id)
         }
 
         // Check cache first (will be empty if force refresh)
-        if let cachedData = await cacheRepository.get() {
+        if let cachedData = await cacheRepository.get(for: account.id) {
             return cachedData
         }
 
-        // Get organization ID
-        let settings = await settingsRepository.load()
-        let organizationId: UUID
-
-        if let cachedOrgId = settings.cachedOrganizationId {
-            organizationId = cachedOrgId
-        } else if let orgId = sessionKey.organizationId {
-            organizationId = orgId
-        } else {
-            // Fetch organizations to get ID
-            let orgs = try await fetchOrganizations()
-            guard let firstOrg = orgs.first,
-                  let uuid = firstOrg.organizationUUID else {
-                throw AppError.organizationNotFound
+        do {
+            let usageData = try await requestUsage(organizationId: account.id, sessionKey: sessionKey)
+            await cacheRepository.set(usageData, for: account.id)
+            return usageData
+        } catch AppError.networkError(let error) where error.isTemporary {
+            // All retries failed, so fall back to the last known data
+            guard let lastKnown = await cacheRepository.getLastKnown(for: account.id) else {
+                Self.logger.error("All retries failed, no cached data available")
+                throw AppError.networkError(error)
             }
-            organizationId = uuid
+            Self.logger.warning("All retries failed, using cached data")
+            return lastKnown
         }
+    }
 
-        // Fetch usage data with retry logic
+    /// Fetch usage data before an account is stored.
+    /// Returns nil when the organization has no usage limits, such as one for API use only.
+    func fetchUsage(organizationId: UUID, sessionKey: SessionKey) async throws -> UsageData? {
+        do {
+            return try await requestUsage(organizationId: organizationId, sessionKey: sessionKey)
+        } catch AppError.networkError(.decodingFailed) {
+            return nil
+        } catch AppError.networkError(.httpError(let statusCode)) where (400..<500).contains(statusCode) {
+            return nil
+        }
+    }
+
+    /// Forget the cached usage of a removed account
+    func removeCachedUsage(for accountId: UUID) async {
+        await cacheRepository.remove(for: accountId)
+    }
+
+    /// Request usage data with exponential backoff retry
+    private func requestUsage(organizationId: UUID, sessionKey: SessionKey) async throws -> UsageData {
         var lastError: Error?
 
         for attempt in 0..<maxRetries {
@@ -83,12 +95,7 @@ actor UsageService: UsageServiceProtocol {
                     sessionKey: sessionKey.value
                 )
 
-                let usageData = try response.toDomain()
-
-                // Cache the result
-                await cacheRepository.set(usageData)
-
-                return usageData
+                return try response.toDomain()
 
             } catch NetworkError.networkUnavailable {
                 Self.logger.warning("Network unavailable (attempt \(attempt + 1)/\(self.maxRetries))")
@@ -122,32 +129,10 @@ actor UsageService: UsageServiceProtocol {
             }
         }
 
-        // If all retries failed, check for last known data
-        if let lastKnown = await cacheRepository.getLastKnown() {
-            Self.logger.warning("All retries failed, using cached data")
-            return lastKnown
-        }
-
-        Self.logger.error("All retries failed, no cached data available")
         throw AppError.networkError(lastError as? NetworkError ?? .networkUnavailable)
     }
 
-    /// Fetch list of organizations for the user
-    func fetchOrganizations() async throws -> [Organization] {
-        let sessionKeyString: String
-        do {
-            sessionKeyString = try await keychainRepository.retrieve(account: "default")
-        } catch KeychainError.notFound {
-            throw AppError.noSessionKey
-        } catch let error as KeychainError {
-            throw AppError.keychainError(error)
-        }
-
-        let sessionKey = try SessionKey(sessionKeyString)
-        return try await fetchOrganizations(sessionKey: sessionKey)
-    }
-
-    /// Fetch list of organizations with explicit session key (for setup before keychain save)
+    /// Fetch list of organizations for a session key
     func fetchOrganizations(sessionKey: SessionKey) async throws -> [Organization] {
         let organizations: OrganizationListResponse = try await networkService.request(
             "\(baseURL)/organizations",
@@ -156,21 +141,5 @@ actor UsageService: UsageServiceProtocol {
         )
 
         return organizations
-    }
-
-    /// Validate session key with Claude API
-    func validateSessionKey(_ sessionKey: SessionKey) async throws -> Bool {
-        do {
-            let _: OrganizationListResponse = try await networkService.request(
-                "\(baseURL)/organizations",
-                method: .get,
-                sessionKey: sessionKey.value
-            )
-            return true
-        } catch NetworkError.authenticationFailed {
-            return false
-        } catch {
-            throw error
-        }
     }
 }

@@ -43,25 +43,34 @@ actor SettingsRepository: SettingsRepositoryProtocol {
         userDefaults.set(data, forKey: settingsKey)
     }
 
-    /// Load notification state from UserDefaults
-    func loadNotificationState() async -> NotificationState {
-        guard let data = userDefaults.data(forKey: notificationStateKey) else {
-            return NotificationState()
-        }
-
-        let decoder = JSONDecoder()
-
-        do {
-            return try decoder.decode(NotificationState.self, from: data)
-        } catch {
-            return NotificationState()
-        }
+    /// Load notification state of an account from UserDefaults
+    func loadNotificationState(for accountId: UUID) async -> NotificationState {
+        loadNotificationStates()[accountId.uuidString] ?? NotificationState()
     }
 
-    /// Save notification state to UserDefaults
-    func saveNotificationState(_ state: NotificationState) async throws {
-        let encoder = JSONEncoder()
-        let data = try encoder.encode(state)
-        userDefaults.set(data, forKey: notificationStateKey)
+    /// Save notification state of an account to UserDefaults
+    func saveNotificationState(_ state: NotificationState, for accountId: UUID) async throws {
+        try updateNotificationState(state, for: accountId)
+    }
+
+    /// Forget the notification state of an account
+    func removeNotificationState(for accountId: UUID) async throws {
+        try updateNotificationState(nil, for: accountId)
+    }
+
+    // MARK: - Private
+
+    private func loadNotificationStates() -> [String: NotificationState] {
+        guard let data = userDefaults.data(forKey: notificationStateKey),
+              let states = try? JSONDecoder().decode([String: NotificationState].self, from: data) else {
+            return [:]
+        }
+        return states
+    }
+
+    private func updateNotificationState(_ state: NotificationState?, for accountId: UUID) throws {
+        var states = loadNotificationStates()
+        states[accountId.uuidString] = state
+        userDefaults.set(try JSONEncoder().encode(states), forKey: notificationStateKey)
     }
 }

@@ -19,7 +19,12 @@ final class SettingsRepositoryTests: XCTestCase {
         settings.refreshInterval = 300
         settings.hasNotificationsEnabled = false
         settings.isFirstLaunch = false
-        settings.cachedOrganizationId = UUID(uuidString: TestConstants.organizationUUIDString)
+        settings.accounts = [
+            ClaudeAccount(id: UUID(), name: "Work"),
+            ClaudeAccount(id: UUID(), name: "Private"),
+        ]
+        settings.selectedAccountId = settings.accounts.last?.id
+        settings.menuBarAccountMode = .all
         settings.iconStyle = .segments
         settings.isColoredIcon = false
 
@@ -29,7 +34,7 @@ final class SettingsRepositoryTests: XCTestCase {
         XCTAssertEqual(loaded, settings)
     }
 
-    func test_settingsDecodingWithoutIsColoredIcon_usesDefault() throws {
+    func test_settingsOfAnOlderVersion_keepValuesAndUseDefaultsForNewOnes() throws {
         let data = """
         {
           "refresh_interval": 300,
@@ -40,7 +45,7 @@ final class SettingsRepositoryTests: XCTestCase {
             "notify_on_reset": false
           },
           "is_first_launch": false,
-          "cached_organization_id": null,
+          "cached_organization_id": "\(TestConstants.organizationUUIDString)",
           "show_sonnet_usage": true,
           "icon_style": "segments"
         }
@@ -48,7 +53,12 @@ final class SettingsRepositoryTests: XCTestCase {
 
         let settings = try JSONDecoder().decode(AppSettings.self, from: data)
 
+        XCTAssertEqual(settings.refreshInterval, 300)
+        XCTAssertEqual(settings.cachedOrganizationId, UUID(uuidString: TestConstants.organizationUUIDString))
         XCTAssertTrue(settings.isColoredIcon)
+        XCTAssertTrue(settings.accounts.isEmpty)
+        XCTAssertNil(settings.selectedAccountId)
+        XCTAssertEqual(settings.menuBarAccountMode, .selected)
     }
 
     func test_notificationStatePersistsAcrossLaunches() async throws {
@@ -62,9 +72,17 @@ final class SettingsRepositoryTests: XCTestCase {
         state.hasCriticalBeenNotified = true
         state.lastPercentage = 85
 
-        try await repository.saveNotificationState(state)
-        let loaded = await repository.loadNotificationState()
+        let accountId = UUID()
+        try await repository.saveNotificationState(state, for: accountId)
+        let loaded = await repository.loadNotificationState(for: accountId)
+        let other = await repository.loadNotificationState(for: UUID())
 
         XCTAssertEqual(loaded, state)
+        XCTAssertEqual(other, NotificationState())
+
+        try await repository.removeNotificationState(for: accountId)
+        let removed = await repository.loadNotificationState(for: accountId)
+
+        XCTAssertEqual(removed, NotificationState())
     }
 }

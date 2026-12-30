@@ -17,8 +17,9 @@ actor SessionKeyImportService: SessionKeyImportServiceProtocol {
         self.browserImportOrder = browserImportOrder
     }
 
-    func importSessionKey() async throws -> ImportedSessionKey {
+    func importSessionKeys() async throws -> ImportedSessions {
         let query = BrowserCookieQuery(domains: ["claude.ai"], domainMatch: .suffix)
+        var found: [ImportedSessionKey] = []
         var sawAccessDenied = false
         var sawSafariAccessDenied = false
         var deniedKeychainBrowserName: String?
@@ -27,8 +28,9 @@ actor SessionKeyImportService: SessionKeyImportServiceProtocol {
             do {
                 let sources = try cookieClient.records(matching: query, in: browser)
                 for source in sources {
-                    if let imported = try importedSessionKey(from: source) {
-                        return imported
+                    if let imported = importedSessionKey(from: source),
+                       !found.contains(where: { $0.value == imported.value }) {
+                        found.append(imported)
                     }
                 }
             } catch let error as BrowserCookieError {
@@ -49,24 +51,29 @@ actor SessionKeyImportService: SessionKeyImportServiceProtocol {
             }
         }
 
+        let accessError: SessionKeyImportError?
         if let deniedKeychainBrowserName {
-            throw SessionKeyImportError.browserKeychainAccessDenied(deniedKeychainBrowserName)
+            accessError = .browserKeychainAccessDenied(deniedKeychainBrowserName)
+        } else if sawSafariAccessDenied {
+            accessError = .safariAccessDenied
+        } else if sawAccessDenied {
+            accessError = .accessDenied
+        } else {
+            accessError = nil
         }
-        if sawSafariAccessDenied {
-            throw SessionKeyImportError.safariAccessDenied
+
+        guard !found.isEmpty else {
+            throw accessError ?? .noSessionKeyFound
         }
-        if sawAccessDenied {
-            throw SessionKeyImportError.accessDenied
-        }
-        throw SessionKeyImportError.noSessionKeyFound
+        return ImportedSessions(sessionKeys: found, accessError: accessError)
     }
 
-    private func importedSessionKey(from source: BrowserCookieStoreRecords) throws -> ImportedSessionKey? {
-        guard let cookie = source.records.first(where: { $0.name == "sessionKey" }) else {
+    private func importedSessionKey(from source: BrowserCookieStoreRecords) -> ImportedSessionKey? {
+        guard let cookie = source.records.first(where: { $0.name == "sessionKey" }),
+              let sessionKey = try? SessionKey(cookie.value) else {
             return nil
         }
 
-        let sessionKey = try SessionKey(cookie.value)
         return ImportedSessionKey(
             value: sessionKey.value,
             sourceDescription: source.label
