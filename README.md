@@ -2,7 +2,7 @@
 
 ![ClaudeLimits](docs/heading.png)
 
-Your Claude usage limits in the macOS menu bar: the 5-hour session, the weekly limit, and when each one resets.
+Your Claude usage limits in the macOS menu bar: the 5-hour session, the weekly limit, and when each one resets. For one account or several.
 
 <p align="center">
   <img src="docs/menubar-safe.png" width="260" alt="Popover with low usage, shown in green">
@@ -16,7 +16,8 @@ ClaudeLimits is a fork of [ClaudeMeter](https://github.com/eddmann/ClaudeMeter) 
 
 - Reads reset times with and without fractional seconds. Claude changed the format in December 2026, and ClaudeMeter 1.4.0 stopped updating.
 - Works for accounts without a 5-hour limit. The menu bar then shows the weekly limit.
-- Asks for a new session key only when Claude rejects the current one.
+- Asks you to sign in again only when Claude rejects the current session.
+- Watches several accounts at once, for example work and private.
 
 ## Install
 
@@ -30,7 +31,7 @@ open /Applications/ClaudeLimits.app
 
 You can also download the ZIP from [Releases](https://github.com/denisracz/ClaudeLimits/releases). The app has no Apple developer certificate, so macOS blocks a browser download at first. Allow it under System Settings > Privacy & Security.
 
-After an update, macOS may ask again whether ClaudeLimits can read its Keychain entry.
+After an update, macOS may ask again whether ClaudeLimits can read its Keychain entry. It is one entry, no matter how many accounts you have.
 
 ## Set up
 
@@ -43,14 +44,32 @@ After an update, macOS may ask again whether ClaudeLimits can read its Keychain 
 
 Chromium browsers ask for access to their "Safe Storage" Keychain entry, which decrypts the cookies. Safari may need Full Disk Access.
 
+The import adds every account that is signed in to one of your browsers and has usage limits.
+
 If the import fails, paste the session key yourself. Open the browser's developer tools on claude.ai, find the cookies for `https://claude.ai`, and copy the value of `sessionKey`. It starts with `sk-ant-`.
+
+## Several accounts
+
+<p align="center">
+  <img src="docs/accounts.png" width="320" alt="Popover with a work and a private account, each with its session and weekly limit">
+</p>
+
+Sign in to each account in its own browser or browser profile, and stay signed in. Then choose **Settings > Add from Browser**. ClaudeLimits adds the accounts it does not know yet.
+
+With two or more accounts, the popover shows one card per account and alerts start with the account name. **Menu Bar Shows** sets what the icon displays:
+
+- **Selected account**: the one you clicked in the popover
+- **Fullest account**: the one closest to its limit
+- **All accounts**: side by side, each with its initial
+
+When a session expires, only that card asks you to sign in again. Sign in to claude.ai in your browser and choose **Sign in again**.
 
 ## Settings and alerts
 
-Pick how often the app checks and which of the six icon styles the menu bar shows. ClaudeLimits warns you at 75% and 90% of the session unless you change the thresholds.
+Name your accounts, pick how often the app checks and which of the six icon styles the menu bar shows. ClaudeLimits warns you at 75% and 90% of the session unless you change the thresholds.
 
 <p align="center">
-  <img src="docs/settings-general.png" width="380" alt="General settings with refresh interval and icon styles">
+  <img src="docs/settings-general.png" width="380" alt="General settings with accounts, refresh interval and icon styles">
   <img src="docs/settings-notifications.png" width="380" alt="Notification settings with warning and critical thresholds">
 </p>
 
@@ -60,7 +79,7 @@ Pick how often the app checks and which of the six icon styles the menu bar show
 
 ## Use the numbers elsewhere
 
-ClaudeLimits writes the current values to `~/.claudelimits/usage.json`:
+ClaudeLimits writes the current values of the selected account to `~/.claudelimits/usage.json`:
 
 ```json
 {
@@ -80,7 +99,7 @@ jq -r '(.session_usage // .weekly_usage).utilization' ~/.claudelimits/usage.json
 
 ## Privacy and risk
 
-- The session key is stored in the macOS Keychain and sent only to claude.ai.
+- The session keys are stored in the macOS Keychain and sent only to claude.ai.
 - The usage file is not encrypted. It holds percentages and times, nothing else.
 - The app reads Claude's web API with your browser session. This may violate Anthropic's terms, and access can stop working at any time. Use it at your own risk.
 

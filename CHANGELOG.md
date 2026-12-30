@@ -5,6 +5,21 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.1.0] - 2026-12-30
+
+### Added
+
+- Watch several accounts at once: one card per account in the popover, with its own session and alerts
+- Choose what the menu bar shows with two or more accounts: the selected one, the fullest one, or all side by side
+- Add all accounts signed in to your browsers in one step
+- Sign in again from the popover when a session has expired
+
+### Changed
+
+- Replace the session key field in settings with a list of accounts; a stored key can be replaced but no longer shown
+- Keep all session keys in one Keychain entry; the account from 2.0.x is taken over at the first start
+- Show the menu bar icon in grey instead of a green 0% when an account could not be read yet
+
 ## [2.0.2] - 2026-12-30
 
 ### Changed
@@ -179,6 +194,7 @@ First release as ClaudeLimits, a fork of ClaudeMeter 1.4.0.
 - Smart notifications with configurable alerts at warning and critical thresholds (defaults: 75% and 90%)
 - Auto-refresh with automatic usage updates every 1-10 minutes (customizable)
 
+[2.1.0]: https://github.com/denisracz/ClaudeLimits/compare/v2.0.2...v2.1.0
 [2.0.2]: https://github.com/denisracz/ClaudeLimits/compare/v2.0.1...v2.0.2
 [2.0.1]: https://github.com/denisracz/ClaudeLimits/compare/v2.0.0...v2.0.1
 [2.0.0]: https://github.com/denisracz/ClaudeLimits/compare/v1.4.0...v2.0.0
