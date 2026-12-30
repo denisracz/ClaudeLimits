@@ -67,7 +67,7 @@ jq -r '(.session_usage // .weekly_usage).utilization' ~/.claudelimits/usage.json
 
 ## Build
 
-Open `ClaudeMeter.xcodeproj` in Xcode and run it. The project, target and Swift module keep the old name so that upstream changes still apply cleanly.
+Open `ClaudeLimits.xcodeproj` in Xcode 16 or later and run it.
 
 To publish a version, add it to the top of [CHANGELOG.md](CHANGELOG.md) and run the **Release ClaudeLimits** workflow.
 
