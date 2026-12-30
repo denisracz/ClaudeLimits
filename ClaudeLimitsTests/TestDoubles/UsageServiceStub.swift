@@ -15,10 +15,15 @@ actor UsageServiceStub: UsageServiceProtocol {
     /// Organizations per session key. Claude rejects all other keys.
     private var organizations: [String: Result<[Organization], Error>]
 
+    /// Email address per session key
+    private var emails: [String: String]
+
     init(
         usage: [UUID: Result<UsageData?, Error>] = [:],
-        organizations: [String: Result<[Organization], Error>] = [:]
+        organizations: [String: Result<[Organization], Error>] = [:],
+        emails: [String: String] = [:]
     ) {
+        self.emails = emails
         self.usage = usage
         self.organizations = organizations
     }
@@ -44,6 +49,13 @@ actor UsageServiceStub: UsageServiceProtocol {
             throw NetworkError.authenticationFailed
         }
         return try result.get()
+    }
+
+    func fetchEmail(sessionKey: SessionKey) async throws -> String? {
+        guard let email = emails[sessionKey.value] else {
+            throw NetworkError.httpError(statusCode: 404)
+        }
+        return email
     }
 
     func removeCachedUsage(for accountId: UUID) async {}

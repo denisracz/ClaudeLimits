@@ -50,11 +50,21 @@ struct AccountCardView: View {
     }
 
     private var header: some View {
-        HStack(spacing: 8) {
+        HStack(alignment: .firstTextBaseline, spacing: 6) {
             Text(account.displayName)
                 .font(.headline)
                 .lineLimit(1)
                 .truncationMode(.middle)
+                .layoutPriority(1)
+
+            if let subtitle = account.subtitle {
+                Text(subtitle)
+                    .font(.caption)
+                    .foregroundColor(.secondary)
+                    .lineLimit(1)
+                    .truncationMode(.middle)
+                    .help(subtitle)
+            }
 
             Spacer()
 
@@ -144,7 +154,7 @@ private struct LimitRow: View {
 
 #Preview {
     AccountCardView(
-        account: ClaudeAccount(id: UUID(), name: "Work"),
+        account: ClaudeAccount(id: UUID(), title: "Work", email: "jo@example.com"),
         state: AccountState(usageData: UsageData(
             sessionUsage: UsageLimit(utilization: 42, resetAt: Date().addingTimeInterval(7200)),
             weeklyUsage: UsageLimit(utilization: 72, resetAt: Date().addingTimeInterval(86400 * 3)),

@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Watch several accounts at once: one card per account in the popover, with its own session and alerts
 - Choose what the menu bar shows with two or more accounts: the selected one, the fullest one, or all side by side
 - Add all accounts signed in to your browsers in one step
+- Show the email address of each account and let you choose a title
 - Sign in again from the popover when a session has expired
 
 ### Changed

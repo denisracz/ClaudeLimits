@@ -239,7 +239,7 @@ final class NotificationServiceTests: XCTestCase {
             settingsRepository: SettingsRepositoryFake(),
             notificationCenter: notificationCenter
         )
-        let otherAccount = ClaudeAccount(id: UUID(), name: "Private")
+        let otherAccount = ClaudeAccount(id: UUID(), title: "Private")
         var settings = AppSettings.default
         settings.accounts = [account, otherAccount]
 
@@ -271,7 +271,7 @@ final class NotificationServiceTests: XCTestCase {
 
 // MARK: - Helpers
 
-private let account = ClaudeAccount(id: UUID(), name: "Work")
+private let account = ClaudeAccount(id: UUID(), title: "Work")
 
 @MainActor
 private func makeWeeklyOnlyUsageData(percentage: Double) -> UsageData {

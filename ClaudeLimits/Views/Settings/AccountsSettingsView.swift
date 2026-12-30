@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Settings block to add, rename and remove accounts
+/// Settings block to add, title and remove accounts
 struct AccountsSettingsView: View {
     @Bindable var appModel: AppModel
 
@@ -15,7 +15,7 @@ struct AccountsSettingsView: View {
                 Text("Accounts")
                     .font(.subheadline)
 
-                Text("Sign in to claude.ai in a browser, then add the account here")
+                Text("Sign in to claude.ai in a browser, then add the account here. Titles are up to you.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
@@ -75,13 +75,26 @@ struct AccountsSettingsView: View {
 
     private func accountRow(_ account: ClaudeAccount) -> some View {
         HStack(spacing: 8) {
-            TextField("Claude", text: Binding(
-                get: { account.name },
-                set: { appModel.rename(account, to: $0) }
-            ))
-                .textFieldStyle(.roundedBorder)
-                .frame(width: 180)
-                .accessibilityLabel("Account name")
+            VStack(alignment: .leading, spacing: 2) {
+                // Without a title the field shows the email address as placeholder
+                TextField(account.email.isEmpty ? "Title" : account.email, text: Binding(
+                    get: { account.title },
+                    set: { appModel.setTitle($0, of: account) }
+                ))
+                    .textFieldStyle(.roundedBorder)
+                    .accessibilityLabel("Account title")
+
+                if let subtitle = account.subtitle {
+                    Text(subtitle)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                        .truncationMode(.middle)
+                        .padding(.leading, 6)
+                        .help(subtitle)
+                }
+            }
+            .frame(width: 190)
 
             Spacer()
 

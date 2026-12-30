@@ -243,6 +243,19 @@ final class UsageServiceTests: XCTestCase {
         XCTAssertEqual(usageData.primaryLimitName, "5-hour session")
     }
 
+    func test_email_isReadFromTheLogin() async throws {
+        let networkService = NetworkServiceStub(
+            responseData: Data(#"{"uuid": "x", "email_address": "jo@example.com", "memberships": []}"#.utf8)
+        )
+        let service = try await makeService(networkService: networkService)
+
+        let email = try await service.fetchEmail(sessionKey: SessionKey(TestConstants.sessionKeyValue))
+        let endpoint = await networkService.lastEndpoint
+
+        XCTAssertEqual(email, "jo@example.com")
+        XCTAssertEqual(endpoint, "https://claude.ai/api/account")
+    }
+
     func test_newOrganizationWithoutLimits_hasNoUsage() async throws {
         let forbidden = try await fetchUsageOfNewAccount(failingWith: NetworkError.httpError(statusCode: 403))
         let unknownFormat = try await fetchUsageOfNewAccount(
@@ -269,7 +282,7 @@ final class UsageServiceTests: XCTestCase {
 
 private let account = ClaudeAccount(
     id: UUID(uuidString: TestConstants.organizationUUIDString)!,
-    name: "Work"
+    title: "Work"
 )
 
 private func makeService(

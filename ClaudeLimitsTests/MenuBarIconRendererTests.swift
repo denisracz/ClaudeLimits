@@ -43,6 +43,13 @@ final class MenuBarIconRendererTests: XCTestCase {
         XCTAssertEqual(two.size.height, one.size.height)
     }
 
+    func test_menuBarLabel_doesNotSqueezeThePercentage() throws {
+        let image = render([makeEntry(label: "Work"), makeEntry(label: "P")])
+
+        // Squeezed icons are drawn too narrow, which leaves a gap before the first label
+        XCTAssertLessThan(try leadingGap(of: image), 2)
+    }
+
     func test_menuBarIconIsRenderedAsTemplateImageWhenMonochromeModeSelected() {
         XCTAssertTrue(render([makeEntry()], isColored: false).isTemplate)
     }
@@ -69,4 +76,13 @@ private func makeEntry(label: String? = nil) -> MenuBarIconContent.Entry {
         percentage: TestConstants.sessionPercentage,
         weeklyPercentage: TestConstants.weeklyPercentage
     )
+}
+
+/// Empty points between the left edge and the first visible pixel
+private func leadingGap(of image: NSImage) throws -> CGFloat {
+    let bitmap = try XCTUnwrap(image.tiffRepresentation.flatMap(NSBitmapImageRep.init(data:)))
+    let firstVisibleColumn = (0..<bitmap.pixelsWide).first { x in
+        (0..<bitmap.pixelsHigh).contains { y in (bitmap.colorAt(x: x, y: y)?.alphaComponent ?? 0) > 0.1 }
+    }
+    return CGFloat(try XCTUnwrap(firstVisibleColumn)) * image.size.width / CGFloat(bitmap.pixelsWide)
 }

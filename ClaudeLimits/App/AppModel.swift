@@ -95,7 +95,7 @@ final class AppModel {
         if isSetupComplete {
             await refreshUsage(forceRefresh: true)
             startRefreshLoop()
-            await lookUpMissingNames()
+            await lookUpMissingEmails()
         }
     }
 
@@ -185,7 +185,7 @@ final class AppModel {
 
         do {
             guard let sessionKey = try await findSession(of: account) else {
-                throw SessionKeyImportError.accountNotSignedIn(account.displayName)
+                throw SessionKeyImportError.accountNotSignedIn(account.email.isEmpty ? account.displayName : account.email)
             }
             try await sessionKeyStore.save([account.id: sessionKey.value])
             await refreshUsage(of: account, forceRefresh: true)
@@ -201,9 +201,9 @@ final class AppModel {
         }
     }
 
-    func rename(_ account: ClaudeAccount, to name: String) {
+    func setTitle(_ title: String, of account: ClaudeAccount) {
         guard let index = settings.accounts.firstIndex(where: { $0.id == account.id }) else { return }
-        settings.accounts[index].name = name
+        settings.accounts[index].title = title
     }
 
     func removeAccount(_ account: ClaudeAccount) async throws {
@@ -238,9 +238,12 @@ final class AppModel {
 
         for sessionKey in sessionKeys {
             do {
-                for organization in try await usageService.fetchOrganizations(sessionKey: sessionKey) {
+                let organizations = try await usageService.fetchOrganizations(sessionKey: sessionKey)
+                // The email address only labels the account, so the import works without it
+                let email = try? await usageService.fetchEmail(sessionKey: sessionKey)
+                for organization in organizations {
                     rejection = .noUsageLimits
-                    guard let account = ClaudeAccount(organization: organization),
+                    guard let account = ClaudeAccount(organization: organization, email: email),
                           !found.contains(where: { $0.account.id == account.id }),
                           let usageData = try await usageService.fetchUsage(
                               organizationId: account.id,
@@ -270,8 +273,11 @@ final class AppModel {
         var summary = AccountImportSummary()
         var newSettings = settings
         for account in found.map(\.account) {
-            if let known = newSettings.accounts.first(where: { $0.id == account.id }) {
-                summary.renewed.append(known)
+            if let index = newSettings.accounts.firstIndex(where: { $0.id == account.id }) {
+                if !account.email.isEmpty {
+                    newSettings.accounts[index].email = account.email
+                }
+                summary.renewed.append(newSettings.accounts[index])
             } else {
                 newSettings.accounts.append(account)
                 summary.added.append(account)
@@ -321,7 +327,7 @@ final class AppModel {
                 guard let storedKey = await sessionKeyStore.legacySessionKey(),
                       let sessionKey = try? SessionKey(storedKey) else { return }
                 try await sessionKeyStore.save([accountId: sessionKey.value])
-                newSettings.accounts = [ClaudeAccount(id: accountId, name: "")]
+                newSettings.accounts = [ClaudeAccount(id: accountId)]
                 newSettings.isFirstLaunch = false
             }
             try await settingsRepository.save(newSettings)
@@ -332,14 +338,21 @@ final class AppModel {
         }
     }
 
-    /// 2.0.x did not store account names
-    private func lookUpMissingNames() async {
-        for account in settings.accounts where account.name.isEmpty {
+    /// An account taken over from 2.0.x has no email address and no title yet
+    private func lookUpMissingEmails() async {
+        for account in settings.accounts where account.email.isEmpty {
             guard let storedKey = try? await sessionKeyStore.sessionKey(for: account.id),
                   let sessionKey = try? SessionKey(storedKey),
                   let organizations = try? await usageService.fetchOrganizations(sessionKey: sessionKey),
                   let organization = organizations.first(where: { $0.organizationUUID == account.id }) else { continue }
-            rename(account, to: ClaudeAccount.name(for: organization))
+            let email = try? await usageService.fetchEmail(sessionKey: sessionKey)
+
+            guard let found = ClaudeAccount(organization: organization, email: email),
+                  let index = settings.accounts.firstIndex(where: { $0.id == account.id }) else { continue }
+            settings.accounts[index].email = found.email
+            if settings.accounts[index].title.isEmpty {
+                settings.accounts[index].title = found.title
+            }
         }
     }
 

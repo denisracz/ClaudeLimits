@@ -40,10 +40,14 @@ extension MenuBarIconContent.Entry {
 }
 
 extension ClaudeAccount {
-    /// Initials to tell accounts apart in the menu bar, or their position when initials repeat
+    /// Labels to tell accounts apart in the menu bar: a title of up to four characters as it is,
+    /// otherwise the initial. When two would be the same, all accounts get their position.
     static func menuBarLabels(for accounts: [ClaudeAccount]) -> [String] {
-        let initials = accounts.map { $0.displayName.prefix(1).uppercased() }
-        guard Set(initials).count < initials.count else { return initials }
+        let labels = accounts.map { account in
+            let name = account.displayName
+            return name.count <= 4 ? name : name.prefix(1).uppercased()
+        }
+        guard Set(labels).count < labels.count else { return labels }
         return accounts.indices.map { "\($0 + 1)" }
     }
 }

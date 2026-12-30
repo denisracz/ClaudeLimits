@@ -26,6 +26,8 @@ struct MenuBarAccountIconsView: View {
                 }
             }
         }
+        // Keeps a longer label from squeezing the percentage
+        .fixedSize()
     }
 }
 

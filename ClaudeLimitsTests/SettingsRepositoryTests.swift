@@ -20,8 +20,8 @@ final class SettingsRepositoryTests: XCTestCase {
         settings.hasNotificationsEnabled = false
         settings.isFirstLaunch = false
         settings.accounts = [
-            ClaudeAccount(id: UUID(), name: "Work"),
-            ClaudeAccount(id: UUID(), name: "Private"),
+            ClaudeAccount(id: UUID(), title: "Work", email: "jo@example.com"),
+            ClaudeAccount(id: UUID(), title: "Private"),
         ]
         settings.selectedAccountId = settings.accounts.last?.id
         settings.menuBarAccountMode = .all

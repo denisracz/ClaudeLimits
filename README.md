@@ -56,17 +56,17 @@ If the import fails, paste the session key yourself. Open the browser's develope
 
 Sign in to each account in its own browser or browser profile, and stay signed in. Then choose **Settings > Add from Browser**. ClaudeLimits adds the accounts it does not know yet.
 
-With two or more accounts, the popover shows one card per account and alerts start with the account name. **Menu Bar Shows** sets what the icon displays:
+With two or more accounts, the popover shows one card per account with its email address. You can give each account a title in settings; team accounts start with the company name. Alerts begin with the title, or the email address when there is none. **Menu Bar Shows** sets what the icon displays:
 
 - **Selected account**: the one you clicked in the popover
 - **Fullest account**: the one closest to its limit
-- **All accounts**: side by side, each with its initial
+- **All accounts**: side by side, each with its title if it has up to four characters, otherwise with the initial
 
 When a session expires, only that card asks you to sign in again. Sign in to claude.ai in your browser and choose **Sign in again**.
 
 ## Settings and alerts
 
-Name your accounts, pick how often the app checks and which of the six icon styles the menu bar shows. ClaudeLimits warns you at 75% and 90% of the session unless you change the thresholds.
+Give your accounts a title, pick how often the app checks and which of the six icon styles the menu bar shows. ClaudeLimits warns you at 75% and 90% of the session unless you change the thresholds.
 
 <p align="center">
   <img src="docs/settings-general.png" width="380" alt="General settings with accounts, refresh interval and icon styles">
@@ -100,6 +100,7 @@ jq -r '(.session_usage // .weekly_usage).utilization' ~/.claudelimits/usage.json
 ## Privacy and risk
 
 - The session keys are stored in the macOS Keychain and sent only to claude.ai.
+- Email addresses and titles are stored in the app's settings on your Mac, only to label the accounts.
 - The usage file is not encrypted. It holds percentages and times, nothing else.
 - The app reads Claude's web API with your browser session. This may violate Anthropic's terms, and access can stop working at any time. Use it at your own risk.
 

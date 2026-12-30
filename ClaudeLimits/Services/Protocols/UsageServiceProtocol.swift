@@ -19,6 +19,9 @@ protocol UsageServiceProtocol: Actor {
     /// Fetch list of organizations for a session key
     func fetchOrganizations(sessionKey: SessionKey) async throws -> [Organization]
 
+    /// Fetch the email address of the login a session key belongs to
+    func fetchEmail(sessionKey: SessionKey) async throws -> String?
+
     /// Forget the cached usage of a removed account
     func removeCachedUsage(for accountId: UUID) async
 }

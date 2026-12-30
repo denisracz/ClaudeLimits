@@ -15,45 +15,45 @@ enum DemoDataFactory {
     static func configure(_ appModel: AppModel, for mode: DemoMode) {
         var settings = AppSettings.default
         var isRefreshing = false
-        let accounts: [(name: String, state: AccountState)]
+        let accounts: [(title: String, email: String, state: AccountState)]
 
         switch mode {
         case .safeUsage:
-            accounts = [("Work", makeState(sessionPercentage: 42, weeklyPercentage: 10))]
+            accounts = [("Work", "jo@company.example", makeState(sessionPercentage: 42, weeklyPercentage: 10))]
 
         case .warningUsage:
-            accounts = [("Work", makeState(sessionPercentage: 72, weeklyPercentage: 45))]
+            accounts = [("Work", "jo@company.example", makeState(sessionPercentage: 72, weeklyPercentage: 45))]
 
         case .criticalUsage:
-            accounts = [("Work", makeState(sessionPercentage: 92, weeklyPercentage: 85))]
+            accounts = [("Work", "jo@company.example", makeState(sessionPercentage: 92, weeklyPercentage: 85))]
 
         case .exceededUsage:
-            accounts = [("Work", makeState(sessionPercentage: 105, weeklyPercentage: 100))]
+            accounts = [("Work", "jo@company.example", makeState(sessionPercentage: 105, weeklyPercentage: 100))]
 
         case .withSonnet:
-            accounts = [("Work", makeState(sessionPercentage: 65, weeklyPercentage: 40, sonnetPercentage: 25))]
+            accounts = [("Work", "jo@company.example", makeState(sessionPercentage: 65, weeklyPercentage: 40, sonnetPercentage: 25))]
             settings.isSonnetUsageShown = true
 
         case .loading:
-            accounts = [("Work", AccountState())]
+            accounts = [("Work", "jo@company.example", AccountState())]
             isRefreshing = true
 
         case .error:
             var state = makeState(sessionPercentage: 55, weeklyPercentage: 30)
             state.errorMessage = "Unable to connect to Claude.ai. Check your internet connection."
-            accounts = [("Work", state)]
+            accounts = [("Work", "jo@company.example", state)]
 
         case .twoAccounts:
             accounts = [
-                ("Work", makeState(sessionPercentage: 42, weeklyPercentage: 28)),
-                ("Private", makeState(sessionPercentage: 72, weeklyPercentage: 45)),
+                ("Work", "jo@company.example", makeState(sessionPercentage: 42, weeklyPercentage: 28)),
+                ("Private", "jo.doe@example.org", makeState(sessionPercentage: 72, weeklyPercentage: 45)),
             ]
 
         case .threeAccounts:
             accounts = [
-                ("Work", makeState(sessionPercentage: 42, weeklyPercentage: 28)),
-                ("Private", makeState(sessionPercentage: 92, weeklyPercentage: 65)),
-                ("jo@example.com", AccountState(
+                ("Work", "jo@company.example", makeState(sessionPercentage: 42, weeklyPercentage: 28)),
+                ("Private", "jo.doe@example.org", makeState(sessionPercentage: 92, weeklyPercentage: 65)),
+                ("", "jo.doe@example.net", AccountState(
                     errorMessage: AppError.sessionKeyInvalid.localizedDescription,
                     isSessionExpired: true
                 )),
@@ -64,8 +64,8 @@ enum DemoDataFactory {
         }
 
         var states: [UUID: AccountState] = [:]
-        for (name, state) in accounts {
-            let account = ClaudeAccount(id: UUID(), name: name)
+        for (title, email, state) in accounts {
+            let account = ClaudeAccount(id: UUID(), title: title, email: email)
             settings.accounts.append(account)
             states[account.id] = state
         }

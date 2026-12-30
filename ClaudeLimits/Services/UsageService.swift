@@ -132,6 +132,17 @@ actor UsageService: UsageServiceProtocol {
         throw AppError.networkError(lastError as? NetworkError ?? .networkUnavailable)
     }
 
+    /// Fetch the email address of the login a session key belongs to
+    func fetchEmail(sessionKey: SessionKey) async throws -> String? {
+        let account: AccountResponse = try await networkService.request(
+            "\(baseURL)/account",
+            method: .get,
+            sessionKey: sessionKey.value
+        )
+
+        return account.emailAddress
+    }
+
     /// Fetch list of organizations for a session key
     func fetchOrganizations(sessionKey: SessionKey) async throws -> [Organization] {
         let organizations: OrganizationListResponse = try await networkService.request(

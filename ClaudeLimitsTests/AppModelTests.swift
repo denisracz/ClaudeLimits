@@ -10,8 +10,8 @@ import XCTest
 
 @MainActor
 final class AppModelTests: XCTestCase {
-    private let work = ClaudeAccount(id: UUID(), name: "Work")
-    private let personal = ClaudeAccount(id: UUID(), name: "Private")
+    private let work = ClaudeAccount(id: UUID(), title: "Work")
+    private let personal = ClaudeAccount(id: UUID(), title: "Private")
     private let workUsage = makeUsageData(percentage: TestConstants.sessionPercentage)
     private let personalUsage = makeUsageData(percentage: TestConstants.cachedPercentage)
 
@@ -96,13 +96,14 @@ final class AppModelTests: XCTestCase {
 
     // MARK: - Update from 2.0.x
 
-    func test_accountOfOlderVersion_isTakenOverWithItsName() async {
+    func test_accountOfOlderVersion_isTakenOverWithTitleAndEmail() async {
         let keychain = KeychainRepositoryFake(items: ["default": TestConstants.sessionKeyValue])
         let context = makeContext(
             keychain: keychain,
             legacyOrganizationId: work.id,
             usage: [work.id: .success(workUsage)],
-            organizations: [TestConstants.sessionKeyValue: [work]]
+            organizations: [TestConstants.sessionKeyValue: [work]],
+            emails: [TestConstants.sessionKeyValue: "jo@example.com"]
         )
 
         await context.appModel.bootstrap()
@@ -113,7 +114,10 @@ final class AppModelTests: XCTestCase {
         XCTAssertEqual(storedKey, TestConstants.sessionKeyValue)
         XCTAssertNil(items["default"])
         XCTAssertEqual(savedAccounts.map(\.id), [work.id])
-        XCTAssertEqual(context.appModel.settings.accounts, [work])
+        XCTAssertEqual(
+            context.appModel.settings.accounts,
+            [ClaudeAccount(id: work.id, title: "Work", email: "jo@example.com")]
+        )
         XCTAssertNil(context.appModel.settings.cachedOrganizationId)
         XCTAssertEqual(context.appModel.state(of: work).usageData, workUsage)
     }
@@ -176,7 +180,7 @@ final class AppModelTests: XCTestCase {
     // MARK: - Adding accounts
 
     func test_addingFromBrowser_addsAccountsOfAllSessionsOnce() async throws {
-        let withoutLimits = ClaudeAccount(id: UUID(), name: "API")
+        let withoutLimits = ClaudeAccount(id: UUID(), title: "API")
         let context = makeContext(
             usage: [work.id: .success(workUsage), personal.id: .success(personalUsage), withoutLimits.id: .success(nil)],
             organizations: ["sk-ant-chrome": [withoutLimits, work], "sk-ant-edge": [work, personal]],
@@ -198,8 +202,25 @@ final class AppModelTests: XCTestCase {
         XCTAssertFalse(context.appModel.isAddingAccounts)
     }
 
-    func test_addingAKnownAccount_onlyRenewsItsKeyAndKeepsItsName() async throws {
-        let renamed = ClaudeAccount(id: work.id, name: "My job")
+    func test_titleChosenByTheUser_staysWhenTheEmailIsFoundLater() async throws {
+        let titled = ClaudeAccount(id: work.id, title: "Office")
+        let context = makeContext(
+            accounts: [titled],
+            usage: [work.id: .success(workUsage)],
+            organizations: ["sk-ant-Office": [work]],
+            emails: ["sk-ant-Office": "jo@example.com"]
+        )
+
+        await context.appModel.bootstrap()
+
+        XCTAssertEqual(
+            context.appModel.settings.accounts,
+            [ClaudeAccount(id: work.id, title: "Office", email: "jo@example.com")]
+        )
+    }
+
+    func test_addingAKnownAccount_onlyRenewsItsKeyAndKeepsItsTitle() async throws {
+        let renamed = ClaudeAccount(id: work.id, title: "My job")
         let context = makeContext(
             accounts: [renamed],
             usage: [work.id: .success(workUsage)],
@@ -380,7 +401,7 @@ final class AppModelTests: XCTestCase {
 
         context.appModel.settings.menuBarAccountMode = .all
         XCTAssertEqual(context.menuBarPercentages, [TestConstants.sessionPercentage, TestConstants.cachedPercentage])
-        XCTAssertEqual(context.appModel.menuBarIcon.entries.map(\.label), ["W", "P"])
+        XCTAssertEqual(context.appModel.menuBarIcon.entries.map(\.label), ["Work", "P"])
     }
 
     func test_fullestAccount_isTheFirstOneWhenUsageIsEqual() async {
@@ -473,13 +494,14 @@ private func makeContext(
     savedSettings: AppSettings? = nil,
     usage: [UUID: Result<UsageData?, Error>] = [:],
     organizations: [String: [ClaudeAccount]] = [:],
+    emails: [String: String] = [:],
     importService: SessionKeyImportServiceStub = SessionKeyImportServiceStub(sessionKeys: [])
 ) -> Context {
     var settings = AppSettings.default
     settings.accounts = accounts
     settings.cachedOrganizationId = legacyOrganizationId
 
-    let keys = Dictionary(uniqueKeysWithValues: accounts.map { ($0.id.uuidString, "sk-ant-\($0.name)") })
+    let keys = Dictionary(uniqueKeysWithValues: accounts.map { ($0.id.uuidString, "sk-ant-\($0.title)") })
     let json = String(decoding: try! JSONEncoder().encode(keys), as: UTF8.self)
     let sessionKeyStore = SessionKeyStore(
         keychainRepository: keychain ?? KeychainRepositoryFake(items: accounts.isEmpty ? [:] : ["accounts": json])
@@ -489,8 +511,9 @@ private func makeContext(
     let usageService = UsageServiceStub(
         usage: usage,
         organizations: organizations.mapValues { accounts in
-            .success(accounts.map { Organization(id: 1, uuid: $0.id.uuidString, name: $0.name) })
-        }
+            .success(accounts.map { Organization(id: 1, uuid: $0.id.uuidString, name: $0.title) })
+        },
+        emails: emails
     )
     let notifications = NotificationServiceSpy()
     let exporter = UsageExporterSpy()
