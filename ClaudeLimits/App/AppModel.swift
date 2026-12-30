@@ -308,30 +308,22 @@ final class AppModel {
 
     // MARK: - Update from 2.0.x
 
-    /// 2.0.x stored one session key in its own Keychain item. It is deleted only after
+    /// 2.0.x stored one session key in its own Keychain item. That item is cleared only after
     /// the key is safe in the new place, so a failed attempt is repeated at the next start.
     private func takeOverSingleAccount() async {
-        guard !isSetupComplete else {
-            // Left over when deleting failed. Reading it again would only bring up another macOS prompt.
-            try? await sessionKeyStore.removeLegacySessionKey()
-            return
-        }
-        guard let storedKey = await sessionKeyStore.legacySessionKey(),
-              let sessionKey = try? SessionKey(storedKey) else { return }
-
-        var accountId = settings.cachedOrganizationId
-        if accountId == nil {
-            let organizations = try? await usageService.fetchOrganizations(sessionKey: sessionKey)
-            accountId = organizations?.first?.organizationUUID
-        }
-        guard let accountId else { return }
+        guard let accountId = settings.cachedOrganizationId else { return }
+        var newSettings = settings
+        newSettings.cachedOrganizationId = nil
 
         do {
-            try await sessionKeyStore.save([accountId: sessionKey.value])
-            var newSettings = settings
-            newSettings.accounts = [ClaudeAccount(id: accountId, name: "")]
-            newSettings.cachedOrganizationId = nil
-            newSettings.isFirstLaunch = false
+            // There are accounts already when the user refused the Keychain prompt and set up the app again
+            if settings.accounts.isEmpty {
+                guard let storedKey = await sessionKeyStore.legacySessionKey(),
+                      let sessionKey = try? SessionKey(storedKey) else { return }
+                try await sessionKeyStore.save([accountId: sessionKey.value])
+                newSettings.accounts = [ClaudeAccount(id: accountId, name: "")]
+                newSettings.isFirstLaunch = false
+            }
             try await settingsRepository.save(newSettings)
             settings = newSettings
             try await sessionKeyStore.removeLegacySessionKey()

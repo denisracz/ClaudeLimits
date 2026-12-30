@@ -143,15 +143,34 @@ final class AppModelTests: XCTestCase {
         XCTAssertFalse(context.appModel.isSetupComplete)
     }
 
-    func test_leftoverOfOlderVersion_isDeletedWithoutReadingItAgain() async {
+    func test_removedAccountOfOlderVersion_doesNotComeBackWhenTheOldItemCannotBeDeleted() async throws {
+        let keychain = KeychainRepositoryFake(
+            items: ["default": TestConstants.sessionKeyValue],
+            isDeletingRefused: true
+        )
+        let context = makeContext(keychain: keychain, legacyOrganizationId: work.id)
+        await context.appModel.bootstrap()
+        let oldItem = await keychain.items["default"]
+        XCTAssertEqual(oldItem, "removed")
+
+        let account = try XCTUnwrap(context.appModel.selectedAccount)
+        try await context.appModel.removeAccount(account)
+
+        let nextStart = makeContext(keychain: keychain, savedSettings: context.appModel.settings)
+        await nextStart.appModel.bootstrap()
+        XCTAssertFalse(nextStart.appModel.isSetupComplete)
+    }
+
+    func test_refusedAccountOfOlderVersion_isClearedOnceTheAppIsSetUpAgain() async {
         let keychain = KeychainRepositoryFake(items: ["default": TestConstants.sessionKeyValue])
-        let context = makeContext(accounts: [work], keychain: keychain)
+        let context = makeContext(accounts: [personal], keychain: keychain, legacyOrganizationId: work.id)
 
         await context.appModel.bootstrap()
 
         let items = await keychain.items
-        XCTAssertTrue(items.isEmpty)
-        XCTAssertEqual(context.appModel.settings.accounts, [work])
+        XCTAssertNil(items["default"])
+        XCTAssertNil(context.appModel.settings.cachedOrganizationId)
+        XCTAssertEqual(context.appModel.settings.accounts, [personal])
     }
 
     // MARK: - Adding accounts
@@ -451,6 +470,7 @@ private func makeContext(
     accounts: [ClaudeAccount] = [],
     keychain: KeychainRepositoryFake? = nil,
     legacyOrganizationId: UUID? = nil,
+    savedSettings: AppSettings? = nil,
     usage: [UUID: Result<UsageData?, Error>] = [:],
     organizations: [String: [ClaudeAccount]] = [:],
     importService: SessionKeyImportServiceStub = SessionKeyImportServiceStub(sessionKeys: [])
@@ -465,7 +485,7 @@ private func makeContext(
         keychainRepository: keychain ?? KeychainRepositoryFake(items: accounts.isEmpty ? [:] : ["accounts": json])
     )
 
-    let settingsRepository = SettingsRepositoryFake(settings: settings)
+    let settingsRepository = SettingsRepositoryFake(settings: savedSettings ?? settings)
     let usageService = UsageServiceStub(
         usage: usage,
         organizations: organizations.mapValues { accounts in

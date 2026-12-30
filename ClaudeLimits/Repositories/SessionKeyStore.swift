@@ -42,8 +42,13 @@ actor SessionKeyStore {
         return try? await keychainRepository.retrieve(account: Self.legacyItemName)
     }
 
+    /// macOS lets an updated app overwrite the item of the old version, but deleting it
+    /// can fail. Overwriting the item first makes sure the session key is gone either way.
+    /// An empty value would not do, macOS ignores it without an error.
     func removeLegacySessionKey() async throws {
-        try await keychainRepository.delete(account: Self.legacyItemName)
+        guard await keychainRepository.exists(account: Self.legacyItemName) else { return }
+        try await keychainRepository.update(sessionKey: "removed", account: Self.legacyItemName)
+        try? await keychainRepository.delete(account: Self.legacyItemName)
     }
 
     // MARK: - Private
@@ -80,12 +85,8 @@ actor SessionKeyStore {
     }
 
     private func store(_ newKeys: [String: String]) async throws {
-        if newKeys.isEmpty {
-            try await keychainRepository.delete(account: Self.itemName)
-        } else {
-            let json = String(decoding: try JSONEncoder().encode(newKeys), as: UTF8.self)
-            try await keychainRepository.save(sessionKey: json, account: Self.itemName)
-        }
+        let json = String(decoding: try JSONEncoder().encode(newKeys), as: UTF8.self)
+        try await keychainRepository.save(sessionKey: json, account: Self.itemName)
         keys = newKeys
     }
 }

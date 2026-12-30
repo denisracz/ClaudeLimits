@@ -6,6 +6,7 @@
 //
 
 import Foundation
+import Security
 @testable import ClaudeLimits
 
 actor KeychainRepositoryFake: KeychainRepositoryProtocol {
@@ -14,17 +15,27 @@ actor KeychainRepositoryFake: KeychainRepositoryProtocol {
     var isSavingBroken: Bool
     /// The user refuses the macOS prompt: the item exists, but reading it fails
     var isReadingRefused: Bool
+    /// macOS keeps an updated app from deleting the item of the old version
+    var isDeletingRefused: Bool
 
-    init(items: [String: String] = [:], isSavingBroken: Bool = false, isReadingRefused: Bool = false) {
+    init(
+        items: [String: String] = [:],
+        isSavingBroken: Bool = false,
+        isReadingRefused: Bool = false,
+        isDeletingRefused: Bool = false
+    ) {
         self.items = items
         self.isSavingBroken = isSavingBroken
         self.isReadingRefused = isReadingRefused
+        self.isDeletingRefused = isDeletingRefused
     }
 
     func save(sessionKey: String, account: String) async throws {
         guard !isSavingBroken else {
             throw KeychainError.saveFailed(OSStatus: -1)
         }
+        // Like macOS, which ignores an empty value without an error
+        guard !sessionKey.isEmpty else { return }
         items[account] = sessionKey
     }
 
@@ -41,6 +52,9 @@ actor KeychainRepositoryFake: KeychainRepositoryProtocol {
     }
 
     func delete(account: String) async throws {
+        guard !isDeletingRefused else {
+            throw KeychainError.deleteFailed(OSStatus: errSecInvalidOwnerEdit)
+        }
         items[account] = nil
     }
 

@@ -49,8 +49,8 @@ final class SessionKeyStoreTests: XCTestCase {
         }
     }
 
-    func test_removingTheLastKey_deletesTheKeychainItem() async throws {
-        let keychain = KeychainRepositoryFake()
+    func test_removingKeys_worksWhenMacOSRefusesToDeleteTheItem() async throws {
+        let keychain = KeychainRepositoryFake(isDeletingRefused: true)
         let store = SessionKeyStore(keychainRepository: keychain)
         try await store.save([work: "sk-ant-work", personal: "sk-ant-personal"])
 
@@ -60,6 +60,6 @@ final class SessionKeyStoreTests: XCTestCase {
 
         try await store.removeSessionKey(for: personal)
         let items = await keychain.items
-        XCTAssertTrue(items.isEmpty)
+        XCTAssertEqual(items, ["accounts": "{}"])
     }
 }
