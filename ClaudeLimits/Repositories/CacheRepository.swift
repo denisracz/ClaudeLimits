@@ -7,13 +7,12 @@
 
 import Foundation
 
-/// Actor-isolated two-tier cache repository
+/// Actor-isolated two-tier cache repository, with separate entries per account
 actor CacheRepository: CacheRepositoryProtocol {
-    private var memoryCache: UsageData?
-    private var memoryCacheTimestamp: Date?
+    private var memoryCache: [UUID: (data: UsageData, storedAt: Date)] = [:]
+    private lazy var lastKnown: [String: UsageData] = loadFromDisk()
     private let cacheTTL: TimeInterval = Constants.Cache.ttl
     private let diskCacheURL: URL
-    private let publicJSONURL: URL
 
     init(fileManager: FileManager = .default) {
         let appSupport = fileManager.urls(
@@ -25,95 +24,60 @@ actor CacheRepository: CacheRepositoryProtocol {
         try? fileManager.createDirectory(at: cacheDir, withIntermediateDirectories: true)
 
         self.diskCacheURL = cacheDir.appendingPathComponent("usage_cache.json")
-
-        // Public JSON export at ~/.claudelimits/usage.json for external tools
-        let homeDir = fileManager.homeDirectoryForCurrentUser
-        let publicDir = homeDir.appendingPathComponent(".claudelimits", isDirectory: true)
-        try? fileManager.createDirectory(at: publicDir, withIntermediateDirectories: true)
-        self.publicJSONURL = publicDir.appendingPathComponent("usage.json")
     }
 
     /// Get cached usage data (respects TTL)
-    func get() async -> UsageData? {
-        // Check in-memory cache first
-        if let cached = memoryCache,
-           let timestamp = memoryCacheTimestamp,
-           Date().timeIntervalSince(timestamp) < cacheTTL {
-            return cached
+    func get(for accountId: UUID) async -> UsageData? {
+        guard let cached = memoryCache[accountId],
+              Date().timeIntervalSince(cached.storedAt) < cacheTTL else {
+            return nil
         }
-
-        // Memory cache is stale or missing
-        return nil
+        return cached.data
     }
 
     /// Cache usage data in both memory and disk
-    func set(_ data: UsageData) async {
-        memoryCache = data
-        memoryCacheTimestamp = Date()
-        await saveToDisk(data)
+    func set(_ data: UsageData, for accountId: UUID) async {
+        memoryCache[accountId] = (data, Date())
+        lastKnown[accountId.uuidString] = data
+        saveToDisk()
     }
 
     /// Invalidate memory cache
-    func invalidate() async {
-        memoryCache = nil
-        memoryCacheTimestamp = nil
+    func invalidate(for accountId: UUID) async {
+        memoryCache[accountId] = nil
     }
 
     /// Get last known data from disk (ignores TTL) for offline display
-    func getLastKnown() async -> UsageData? {
-        await loadFromDisk()
+    func getLastKnown(for accountId: UUID) async -> UsageData? {
+        lastKnown[accountId.uuidString]
+    }
+
+    /// Forget everything about an account
+    func remove(for accountId: UUID) async {
+        memoryCache[accountId] = nil
+        lastKnown[accountId.uuidString] = nil
+        saveToDisk()
     }
 
     // MARK: - Private Methods
 
-    private func saveToDisk(_ data: UsageData) async {
+    private func saveToDisk() {
         let encoder = JSONEncoder()
         encoder.dateEncodingStrategy = .iso8601
 
-        guard let jsonData = try? encoder.encode(data) else {
-            return
-        }
-
-        do {
-            try jsonData.write(to: diskCacheURL, options: .atomic)
-        } catch {
-            // Silently fail
-        }
-
-        // Also write to public location for external tools (statusline scripts, etc.)
-        // Note: Ideally this would be a separate service, but since we always export
-        // when caching fresh data, co-locating here avoids additional coordination.
-        saveToPublicJSON(data)
+        // The cache is optional, so a failed write is not reported
+        guard let jsonData = try? encoder.encode(lastKnown) else { return }
+        try? jsonData.write(to: diskCacheURL, options: .atomic)
     }
 
-    private func saveToPublicJSON(_ data: UsageData) {
-        let encoder = JSONEncoder()
-        encoder.dateEncodingStrategy = .iso8601
-        encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
-
-        guard let jsonData = try? encoder.encode(data) else {
-            return
-        }
-
-        do {
-            try jsonData.write(to: publicJSONURL, options: .atomic)
-        } catch {
-            // Silently fail - external tools location is optional
-        }
-    }
-
-    private func loadFromDisk() async -> UsageData? {
-        guard let jsonData = try? Data(contentsOf: diskCacheURL) else {
-            return nil
-        }
-
+    private func loadFromDisk() -> [String: UsageData] {
         let decoder = JSONDecoder()
         decoder.dateDecodingStrategy = .iso8601
 
-        do {
-            return try decoder.decode(UsageData.self, from: jsonData)
-        } catch {
-            return nil
+        guard let jsonData = try? Data(contentsOf: diskCacheURL),
+              let entries = try? decoder.decode([String: UsageData].self, from: jsonData) else {
+            return [:]
         }
+        return entries
     }
 }

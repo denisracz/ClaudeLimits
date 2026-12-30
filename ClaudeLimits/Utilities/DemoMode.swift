@@ -18,6 +18,8 @@ enum DemoMode: String, CaseIterable {
     case withSonnet
     case loading
     case error
+    case twoAccounts
+    case threeAccounts
     case setupWizard
 
     static func fromArguments() -> DemoMode? {
@@ -38,6 +40,8 @@ enum DemoMode: String, CaseIterable {
         case .withSonnet: "Shows Sonnet usage card"
         case .loading: "Loading spinner visible"
         case .error: "Error banner displayed"
+        case .twoAccounts: "Two accounts side by side"
+        case .threeAccounts: "Three accounts, one with an expired session"
         case .setupWizard: "First-time setup screen"
         }
     }

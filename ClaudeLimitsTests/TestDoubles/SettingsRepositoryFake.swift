@@ -9,8 +9,12 @@ import Foundation
 @testable import ClaudeLimits
 
 actor SettingsRepositoryFake: SettingsRepositoryProtocol {
-    var settings: AppSettings = .default
-    var notificationState = NotificationState()
+    private(set) var settings: AppSettings
+    private var notificationStates: [UUID: NotificationState] = [:]
+
+    init(settings: AppSettings = .default) {
+        self.settings = settings
+    }
 
     func load() async -> AppSettings {
         settings
@@ -20,11 +24,15 @@ actor SettingsRepositoryFake: SettingsRepositoryProtocol {
         self.settings = settings
     }
 
-    func loadNotificationState() async -> NotificationState {
-        notificationState
+    func loadNotificationState(for accountId: UUID) async -> NotificationState {
+        notificationStates[accountId] ?? NotificationState()
     }
 
-    func saveNotificationState(_ state: NotificationState) async throws {
-        notificationState = state
+    func saveNotificationState(_ state: NotificationState, for accountId: UUID) async throws {
+        notificationStates[accountId] = state
+    }
+
+    func removeNotificationState(for accountId: UUID) async throws {
+        notificationStates[accountId] = nil
     }
 }

@@ -10,11 +10,12 @@ import Foundation
 
 @MainActor
 final class NotificationServiceSpy: NotificationServiceProtocol {
-    private(set) var lastEvaluatedUsageData: UsageData?
+    private(set) var evaluatedUsageData: [UUID: UsageData] = [:]
     var hasPermission: Bool = true
     private(set) var requestAuthorizationCallCount: Int = 0
     private(set) var sentThresholdPercentage: Double?
     private(set) var sentThresholdType: UsageThresholdType?
+    private(set) var sentAccountName: String?
 
     func setupDelegate() {}
 
@@ -23,21 +24,23 @@ final class NotificationServiceSpy: NotificationServiceProtocol {
         return true
     }
 
-    func evaluateThresholds(usageData: UsageData, settings: AppSettings) async {
-        lastEvaluatedUsageData = usageData
+    func evaluateThresholds(usageData: UsageData, account: ClaudeAccount, settings: AppSettings) async {
+        evaluatedUsageData[account.id] = usageData
     }
 
     func sendThresholdNotification(
         percentage: Double,
         threshold: UsageThresholdType,
         resetTime: Date,
-        limitName: String
+        limitName: String,
+        accountName: String?
     ) async throws {
         sentThresholdPercentage = percentage
         sentThresholdType = threshold
+        sentAccountName = accountName
     }
 
-    func sendResetNotification() async throws {}
+    func sendResetNotification(accountName: String?) async throws {}
 
     func checkNotificationPermissions() async -> Bool {
         hasPermission

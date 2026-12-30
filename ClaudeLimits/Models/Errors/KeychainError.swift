@@ -11,6 +11,7 @@ import Foundation
 enum KeychainError: LocalizedError {
     case saveFailed(OSStatus: OSStatus)
     case notFound
+    case accessDenied
     case updateFailed(OSStatus: OSStatus)
     case deleteFailed(OSStatus: OSStatus)
 
@@ -20,6 +21,8 @@ enum KeychainError: LocalizedError {
             return "Failed to save to Keychain (status: \(status))"
         case .notFound:
             return "Session key not found in Keychain"
+        case .accessDenied:
+            return "ClaudeLimits could not read its Keychain entry. Allow the macOS prompt and retry."
         case .updateFailed(let status):
             return "Failed to update Keychain (status: \(status))"
         case .deleteFailed(let status):

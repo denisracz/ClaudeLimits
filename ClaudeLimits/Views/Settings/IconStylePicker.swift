@@ -87,15 +87,15 @@ struct IconStyleCard: View {
     }
 
     private var iconPreview: some View {
-        Image(nsImage: MenuBarIconRenderer().render(
-            percentage: previewPercentage,
-            status: previewStatus,
-            isLoading: false,
-            isStale: false,
+        Image(nsImage: MenuBarIconRenderer().render(MenuBarIconContent(
+            entries: [MenuBarIconContent.Entry(
+                percentage: previewPercentage,
+                weeklyPercentage: previewWeeklyPercentage,
+                status: previewStatus
+            )],
             iconStyle: style,
-            weeklyPercentage: previewWeeklyPercentage,
             isColored: isColored
-        ))
+        )))
             .renderingMode(isColored ? .original : .template)
             .foregroundStyle(.primary)
             .accessibilityHidden(true)

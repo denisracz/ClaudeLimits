@@ -174,8 +174,7 @@ struct SetupWizardView: View {
         hasValidationSucceeded = false
 
         do {
-            let imported = try await appModel.importAndSaveSessionKey()
-            sessionKeyInput = imported.value
+            _ = try await appModel.addAccountsFromBrowser()
             hasValidationSucceeded = true
         } catch let error as SessionKeyImportError {
             errorMessage = error.localizedDescription
@@ -205,12 +204,8 @@ struct SetupWizardView: View {
         hasValidationSucceeded = false
 
         do {
-            let isValid = try await appModel.validateAndSaveSessionKey(sessionKeyInput)
-            if isValid {
-                hasValidationSucceeded = true
-            } else {
-                errorMessage = "Session key is invalid or expired"
-            }
+            _ = try await appModel.addAccounts(fromPasted: sessionKeyInput)
+            hasValidationSucceeded = true
         } catch let error as SessionKeyError {
             errorMessage = error.localizedDescription
         } catch let error as NetworkError {

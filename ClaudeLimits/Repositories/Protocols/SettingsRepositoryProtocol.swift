@@ -15,9 +15,12 @@ protocol SettingsRepositoryProtocol: Actor {
     /// Save app settings to persistent storage
     func save(_ settings: AppSettings) async throws
 
-    /// Load notification state
-    func loadNotificationState() async -> NotificationState
+    /// Load notification state of an account
+    func loadNotificationState(for accountId: UUID) async -> NotificationState
 
-    /// Save notification state
-    func saveNotificationState(_ state: NotificationState) async throws
+    /// Save notification state of an account
+    func saveNotificationState(_ state: NotificationState, for accountId: UUID) async throws
+
+    /// Forget the notification state of an account
+    func removeNotificationState(for accountId: UUID) async throws
 }

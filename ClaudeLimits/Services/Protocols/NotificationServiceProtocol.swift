@@ -47,22 +47,24 @@ protocol NotificationServiceProtocol {
     /// Request notification authorization from the user
     func requestAuthorization() async throws -> Bool
 
-    /// Evaluate thresholds and send notifications for new usage data
+    /// Evaluate thresholds and send notifications for new usage data of an account
     func evaluateThresholds(
         usageData: UsageData,
+        account: ClaudeAccount,
         settings: AppSettings
     ) async
 
-    /// Send threshold notification
+    /// Send threshold notification, starting with the account name when there is one
     func sendThresholdNotification(
         percentage: Double,
         threshold: UsageThresholdType,
         resetTime: Date,
-        limitName: String
+        limitName: String,
+        accountName: String?
     ) async throws
 
     /// Send session reset notification
-    func sendResetNotification() async throws
+    func sendResetNotification(accountName: String?) async throws
 
     /// Check system notification permissions
     func checkNotificationPermissions() async -> Bool

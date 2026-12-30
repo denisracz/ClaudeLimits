@@ -2,18 +2,20 @@ import Foundation
 @testable import ClaudeLimits
 
 actor SessionKeyImportServiceStub: SessionKeyImportServiceProtocol {
-    let result: Result<ImportedSessionKey, Error>
+    let result: Result<ImportedSessions, Error>
 
-    init(result: Result<ImportedSessionKey, Error>) {
-        self.result = result
+    init(sessionKeys: [String], accessError: SessionKeyImportError? = nil) {
+        result = .success(ImportedSessions(
+            sessionKeys: sessionKeys.map { ImportedSessionKey(value: $0, sourceDescription: "Chrome Default") },
+            accessError: accessError
+        ))
     }
 
-    func importSessionKey() async throws -> ImportedSessionKey {
-        switch result {
-        case .success(let imported):
-            return imported
-        case .failure(let error):
-            throw error
-        }
+    init(error: Error) {
+        result = .failure(error)
+    }
+
+    func importSessionKeys() async throws -> ImportedSessions {
+        try result.get()
     }
 }

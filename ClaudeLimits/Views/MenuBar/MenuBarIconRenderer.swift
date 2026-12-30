@@ -8,30 +8,11 @@
 import AppKit
 import SwiftUI
 
-/// Renders SwiftUI MenuBarIconView to NSImage using ImageRenderer.
+/// Renders the menu bar icon to NSImage using ImageRenderer.
 @MainActor
 struct MenuBarIconRenderer {
-    func render(
-        percentage: Double,
-        status: UsageStatus,
-        isLoading: Bool,
-        isStale: Bool,
-        iconStyle: IconStyle,
-        weeklyPercentage: Double = 0,
-        hasSessionLimit: Bool = true,
-        isColored: Bool = true
-    ) -> NSImage {
-        let iconView = MenuBarIconView(
-            percentage: percentage,
-            status: status,
-            isLoading: isLoading,
-            isStale: isStale,
-            iconStyle: iconStyle,
-            weeklyPercentage: weeklyPercentage,
-            hasSessionLimit: hasSessionLimit
-        )
-
-        let renderer = ImageRenderer(content: iconView)
+    func render(_ content: MenuBarIconContent) -> NSImage {
+        let renderer = ImageRenderer(content: MenuBarAccountIconsView(content: content))
         renderer.scale = NSScreen.main?.backingScaleFactor ?? 2.0
 
         guard let nsImage = renderer.nsImage else {
@@ -41,7 +22,7 @@ struct MenuBarIconRenderer {
             ) ?? NSImage()
         }
 
-        nsImage.isTemplate = !isColored
+        nsImage.isTemplate = !content.isColored
         return nsImage
     }
 }

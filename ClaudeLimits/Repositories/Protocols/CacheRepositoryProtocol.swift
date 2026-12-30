@@ -7,17 +7,20 @@
 
 import Foundation
 
-/// Protocol for two-tier usage data caching
+/// Protocol for two-tier usage data caching per account
 protocol CacheRepositoryProtocol: Actor {
-    /// Get cached usage data (respects 10-second TTL)
-    func get() async -> UsageData?
+    /// Get cached usage data (respects the cache time-to-live)
+    func get(for accountId: UUID) async -> UsageData?
 
     /// Cache usage data
-    func set(_ data: UsageData) async
+    func set(_ data: UsageData, for accountId: UUID) async
 
     /// Invalidate cache
-    func invalidate() async
+    func invalidate(for accountId: UUID) async
 
     /// Get last known data (ignores TTL) for offline display
-    func getLastKnown() async -> UsageData?
+    func getLastKnown(for accountId: UUID) async -> UsageData?
+
+    /// Forget everything about an account
+    func remove(for accountId: UUID) async
 }

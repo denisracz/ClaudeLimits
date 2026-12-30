@@ -25,7 +25,7 @@ final class NotificationServiceTests: XCTestCase {
 
         let usageData = makeUsageData(percentage: 80)
 
-        await service.evaluateThresholds(usageData: usageData, settings: settings)
+        await service.evaluateThresholds(usageData: usageData, account: account, settings: settings)
 
         XCTAssertEqual(notificationCenter.addedRequests.count, 1)
         XCTAssertEqual(notificationCenter.addedRequests.first?.content.userInfo["threshold"] as? String, "warning")
@@ -45,7 +45,7 @@ final class NotificationServiceTests: XCTestCase {
 
         let usageData = makeUsageData(percentage: 80)
 
-        await service.evaluateThresholds(usageData: usageData, settings: settings)
+        await service.evaluateThresholds(usageData: usageData, account: account, settings: settings)
 
         XCTAssertTrue(notificationCenter.addedRequests.isEmpty)
     }
@@ -66,7 +66,7 @@ final class NotificationServiceTests: XCTestCase {
 
         let usageData = makeUsageData(percentage: 80)
 
-        await service.evaluateThresholds(usageData: usageData, settings: settings)
+        await service.evaluateThresholds(usageData: usageData, account: account, settings: settings)
 
         XCTAssertTrue(notificationCenter.addedRequests.isEmpty)
     }
@@ -86,8 +86,8 @@ final class NotificationServiceTests: XCTestCase {
 
         let usageData = makeUsageData(percentage: 80)
 
-        await service.evaluateThresholds(usageData: usageData, settings: settings)
-        await service.evaluateThresholds(usageData: usageData, settings: settings)
+        await service.evaluateThresholds(usageData: usageData, account: account, settings: settings)
+        await service.evaluateThresholds(usageData: usageData, account: account, settings: settings)
 
         XCTAssertEqual(notificationCenter.addedRequests.count, 1)
     }
@@ -107,7 +107,7 @@ final class NotificationServiceTests: XCTestCase {
 
         let usageData = makeUsageData(percentage: 95)
 
-        await service.evaluateThresholds(usageData: usageData, settings: settings)
+        await service.evaluateThresholds(usageData: usageData, account: account, settings: settings)
 
         let sentCritical = notificationCenter.addedRequests.contains { request in
             request.content.userInfo["threshold"] as? String == "critical"
@@ -128,9 +128,9 @@ final class NotificationServiceTests: XCTestCase {
         settings.notificationThresholds.warningThreshold = 75
         settings.notificationThresholds.criticalThreshold = 90
 
-        await service.evaluateThresholds(usageData: makeUsageData(percentage: 80), settings: settings)
-        await service.evaluateThresholds(usageData: makeUsageData(percentage: 50), settings: settings)
-        await service.evaluateThresholds(usageData: makeUsageData(percentage: 80), settings: settings)
+        await service.evaluateThresholds(usageData: makeUsageData(percentage: 80), account: account, settings: settings)
+        await service.evaluateThresholds(usageData: makeUsageData(percentage: 50), account: account, settings: settings)
+        await service.evaluateThresholds(usageData: makeUsageData(percentage: 80), account: account, settings: settings)
 
         XCTAssertEqual(notificationCenter.addedRequests.count, 2)
     }
@@ -149,9 +149,9 @@ final class NotificationServiceTests: XCTestCase {
 
         var state = NotificationState()
         state.lastPercentage = 50
-        try? await settingsRepository.saveNotificationState(state)
+        try? await settingsRepository.saveNotificationState(state, for: account.id)
 
-        await service.evaluateThresholds(usageData: makeUsageData(percentage: 0), settings: settings)
+        await service.evaluateThresholds(usageData: makeUsageData(percentage: 0), account: account, settings: settings)
 
         XCTAssertEqual(notificationCenter.addedRequests.count, 1)
         XCTAssertEqual(notificationCenter.addedRequests.first?.content.categoryIdentifier, "usage.reset")
@@ -178,7 +178,7 @@ final class NotificationServiceTests: XCTestCase {
             lastUpdated: Date()
         )
 
-        await service.evaluateThresholds(usageData: usageData, settings: settings)
+        await service.evaluateThresholds(usageData: usageData, account: account, settings: settings)
 
         XCTAssertEqual(notificationCenter.addedRequests.count, 1)
         let content = notificationCenter.addedRequests.first?.content
@@ -195,7 +195,8 @@ final class NotificationServiceTests: XCTestCase {
         )
         // State saved by an older version while tracking the 5-hour session
         try await settingsRepository.saveNotificationState(
-            NotificationState(hasWarningBeenNotified: true, hasCriticalBeenNotified: false, lastPercentage: 80)
+            NotificationState(hasWarningBeenNotified: true, hasCriticalBeenNotified: false, lastPercentage: 80),
+            for: account.id
         )
 
         var settings = AppSettings.default
@@ -203,11 +204,11 @@ final class NotificationServiceTests: XCTestCase {
         settings.notificationThresholds.warningThreshold = 75
         settings.notificationThresholds.criticalThreshold = 90
 
-        await service.evaluateThresholds(usageData: makeWeeklyOnlyUsageData(percentage: 85), settings: settings)
+        await service.evaluateThresholds(usageData: makeWeeklyOnlyUsageData(percentage: 85), account: account, settings: settings)
 
         XCTAssertEqual(notificationCenter.addedRequests.count, 1)
         XCTAssertEqual(notificationCenter.addedRequests.first?.content.userInfo["threshold"] as? String, "warning")
-        let state = await settingsRepository.loadNotificationState()
+        let state = await settingsRepository.loadNotificationState(for: account.id)
         XCTAssertEqual(state.trackedLimit, UsageData.weeklyLimitName)
     }
 
@@ -219,20 +220,58 @@ final class NotificationServiceTests: XCTestCase {
             notificationCenter: notificationCenter
         )
         try await settingsRepository.saveNotificationState(
-            NotificationState(lastPercentage: 30, trackedLimit: UsageData.sessionLimitName)
+            NotificationState(lastPercentage: 30, trackedLimit: UsageData.sessionLimitName),
+            for: account.id
         )
 
         var settings = AppSettings.default
         settings.hasNotificationsEnabled = true
         settings.notificationThresholds.isNotifiedOnReset = true
 
-        await service.evaluateThresholds(usageData: makeWeeklyOnlyUsageData(percentage: 0), settings: settings)
+        await service.evaluateThresholds(usageData: makeWeeklyOnlyUsageData(percentage: 0), account: account, settings: settings)
 
         XCTAssertTrue(notificationCenter.addedRequests.isEmpty)
+    }
+
+    func test_userWithTwoAccounts_isWarnedPerAccountAndSeesItsName() async {
+        let notificationCenter = NotificationCenterSpy()
+        let service = NotificationService(
+            settingsRepository: SettingsRepositoryFake(),
+            notificationCenter: notificationCenter
+        )
+        let otherAccount = ClaudeAccount(id: UUID(), title: "Private")
+        var settings = AppSettings.default
+        settings.accounts = [account, otherAccount]
+
+        let usageData = makeUsageData(percentage: 80)
+        await service.evaluateThresholds(usageData: usageData, account: account, settings: settings)
+        await service.evaluateThresholds(usageData: usageData, account: otherAccount, settings: settings)
+        await service.evaluateThresholds(usageData: usageData, account: account, settings: settings)
+
+        let bodies = notificationCenter.addedRequests.map(\.content.body)
+        XCTAssertEqual(bodies.count, 2)
+        XCTAssertTrue(bodies.first?.hasPrefix("Work: You've used 80%") == true)
+        XCTAssertTrue(bodies.last?.hasPrefix("Private: You've used 80%") == true)
+    }
+
+    func test_userWithOneAccount_doesNotSeeItsName() async {
+        let notificationCenter = NotificationCenterSpy()
+        let service = NotificationService(
+            settingsRepository: SettingsRepositoryFake(),
+            notificationCenter: notificationCenter
+        )
+        var settings = AppSettings.default
+        settings.accounts = [account]
+
+        await service.evaluateThresholds(usageData: makeUsageData(percentage: 80), account: account, settings: settings)
+
+        XCTAssertTrue(notificationCenter.addedRequests.first?.content.body.hasPrefix("You've used 80%") == true)
     }
 }
 
 // MARK: - Helpers
+
+private let account = ClaudeAccount(id: UUID(), title: "Work")
 
 @MainActor
 private func makeWeeklyOnlyUsageData(percentage: Double) -> UsageData {

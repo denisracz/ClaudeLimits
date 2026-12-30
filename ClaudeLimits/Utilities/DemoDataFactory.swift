@@ -13,76 +13,75 @@ import Foundation
 enum DemoDataFactory {
     /// Configures the app model for the given demo mode.
     static func configure(_ appModel: AppModel, for mode: DemoMode) {
+        var settings = AppSettings.default
+        var isRefreshing = false
+        let accounts: [(title: String, email: String, state: AccountState)]
+
         switch mode {
         case .safeUsage:
-            appModel.applyDemoState(
-                usageData: makeUsageData(sessionPercentage: 42, weeklyPercentage: 10),
-                isSetupComplete: true,
-                errorMessage: nil,
-                isLoading: false
-            )
+            accounts = [("Work", "jo@company.example", makeState(sessionPercentage: 42, weeklyPercentage: 10))]
 
         case .warningUsage:
-            appModel.applyDemoState(
-                usageData: makeUsageData(sessionPercentage: 72, weeklyPercentage: 45),
-                isSetupComplete: true,
-                errorMessage: nil,
-                isLoading: false
-            )
+            accounts = [("Work", "jo@company.example", makeState(sessionPercentage: 72, weeklyPercentage: 45))]
 
         case .criticalUsage:
-            appModel.applyDemoState(
-                usageData: makeUsageData(sessionPercentage: 92, weeklyPercentage: 85),
-                isSetupComplete: true,
-                errorMessage: nil,
-                isLoading: false
-            )
+            accounts = [("Work", "jo@company.example", makeState(sessionPercentage: 92, weeklyPercentage: 85))]
 
         case .exceededUsage:
-            appModel.applyDemoState(
-                usageData: makeUsageData(sessionPercentage: 105, weeklyPercentage: 100),
-                isSetupComplete: true,
-                errorMessage: nil,
-                isLoading: false
-            )
+            accounts = [("Work", "jo@company.example", makeState(sessionPercentage: 105, weeklyPercentage: 100))]
 
         case .withSonnet:
-            appModel.applyDemoState(
-                usageData: makeUsageData(
-                    sessionPercentage: 65,
-                    weeklyPercentage: 40,
-                    sonnetPercentage: 25
-                ),
-                isSetupComplete: true,
-                errorMessage: nil,
-                isLoading: false
-            )
-            appModel.settings.isSonnetUsageShown = true
+            accounts = [("Work", "jo@company.example", makeState(sessionPercentage: 65, weeklyPercentage: 40, sonnetPercentage: 25))]
+            settings.isSonnetUsageShown = true
 
         case .loading:
-            appModel.applyDemoState(
-                usageData: nil,
-                isSetupComplete: true,
-                errorMessage: nil,
-                isLoading: true
-            )
+            accounts = [("Work", "jo@company.example", AccountState())]
+            isRefreshing = true
 
         case .error:
-            appModel.applyDemoState(
-                usageData: makeUsageData(sessionPercentage: 55, weeklyPercentage: 30),
-                isSetupComplete: true,
-                errorMessage: "Unable to connect to Claude.ai. Check your internet connection.",
-                isLoading: false
-            )
+            var state = makeState(sessionPercentage: 55, weeklyPercentage: 30)
+            state.errorMessage = "Unable to connect to Claude.ai. Check your internet connection."
+            accounts = [("Work", "jo@company.example", state)]
+
+        case .twoAccounts:
+            accounts = [
+                ("Work", "jo@company.example", makeState(sessionPercentage: 42, weeklyPercentage: 28)),
+                ("Private", "jo.doe@example.org", makeState(sessionPercentage: 72, weeklyPercentage: 45)),
+            ]
+
+        case .threeAccounts:
+            accounts = [
+                ("Work", "jo@company.example", makeState(sessionPercentage: 42, weeklyPercentage: 28)),
+                ("Private", "jo.doe@example.org", makeState(sessionPercentage: 92, weeklyPercentage: 65)),
+                ("", "jo.doe@example.net", AccountState(
+                    errorMessage: AppError.sessionKeyInvalid.localizedDescription,
+                    isSessionExpired: true
+                )),
+            ]
 
         case .setupWizard:
-            appModel.applyDemoState(
-                usageData: nil,
-                isSetupComplete: false,
-                errorMessage: nil,
-                isLoading: false
-            )
+            accounts = []
         }
+
+        var states: [UUID: AccountState] = [:]
+        for (title, email, state) in accounts {
+            let account = ClaudeAccount(id: UUID(), title: title, email: email)
+            settings.accounts.append(account)
+            states[account.id] = state
+        }
+        appModel.applyDemoState(settings: settings, accountStates: states, isRefreshing: isRefreshing)
+    }
+
+    private static func makeState(
+        sessionPercentage: Double,
+        weeklyPercentage: Double,
+        sonnetPercentage: Double? = nil
+    ) -> AccountState {
+        AccountState(usageData: makeUsageData(
+            sessionPercentage: sessionPercentage,
+            weeklyPercentage: weeklyPercentage,
+            sonnetPercentage: sonnetPercentage
+        ))
     }
 
     /// Creates UsageData with the given percentages.

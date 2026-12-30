@@ -16,6 +16,8 @@ MODES=(
     "withSonnet|Shows Sonnet usage card"
     "loading|Loading spinner visible"
     "error|Error banner displayed"
+    "twoAccounts|Two accounts side by side"
+    "threeAccounts|Three accounts, one with an expired session"
     "setupWizard|First-time setup screen"
 )
 
