@@ -15,13 +15,23 @@ struct AccountsSettingsView: View {
                 Text("Accounts")
                     .font(.subheadline)
 
-                Text("Sign in to claude.ai in a browser, then add the account here. Titles are up to you.")
+                Text("Sign in to each account in its own browser profile, stay signed in, then add it here.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
 
             ForEach(appModel.settings.accounts) { account in
-                accountRow(account)
+                VStack(alignment: .leading, spacing: 4) {
+                    accountRow(account)
+
+                    // Below the row, because the text is too long to fit next to the button
+                    if let errorMessage = appModel.state(of: account).errorMessage {
+                        Label(errorMessage, systemImage: "exclamationmark.triangle.fill")
+                            .font(.caption)
+                            .foregroundStyle(.orange)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
             }
 
             if isPastingSessionKey {
@@ -117,22 +127,12 @@ struct AccountsSettingsView: View {
     private func accountStatus(_ account: ClaudeAccount) -> some View {
         let state = appModel.state(of: account)
         if state.isSessionExpired {
-            Label("Session expired", systemImage: "exclamationmark.triangle.fill")
-                .font(.caption)
-                .foregroundStyle(.orange)
-                .help(state.errorMessage ?? "")
-
             Button("Sign in again") {
                 Task { await appModel.signInAgain(to: account) }
             }
             .controlSize(.small)
             .disabled(appModel.isAddingAccounts)
-        } else if let errorMessage = state.errorMessage {
-            Label("Not updated", systemImage: "exclamationmark.triangle.fill")
-                .font(.caption)
-                .foregroundStyle(.orange)
-                .help(errorMessage)
-        } else if state.usageData != nil {
+        } else if state.errorMessage == nil, state.usageData != nil {
             Label("Connected", systemImage: "checkmark.circle")
                 .font(.caption)
                 .foregroundStyle(.green)
