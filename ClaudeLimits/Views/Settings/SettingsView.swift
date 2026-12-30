@@ -518,6 +518,10 @@ struct SettingsView: View {
 
             // Copyright
             VStack(spacing: 4) {
+                Text("© 2026 Denis Racz")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+
                 Text("Based on ClaudeMeter, © 2025 Edd Mann")
                     .font(.caption)
                     .foregroundStyle(.secondary)
