@@ -54,7 +54,7 @@ If the import fails, paste the session key yourself. Open the browser's develope
   <img src="docs/accounts.png" width="320" alt="Popover with a work and a private account, each with its session and weekly limit">
 </p>
 
-Sign in to each account in its own browser or browser profile, and stay signed in. Then choose **Settings > Add from Browser**. ClaudeLimits adds the accounts it does not know yet.
+Sign in to each account in its own browser or browser profile, and stay signed in: when you sign out of claude.ai, Claude ends the session for ClaudeLimits too. Then choose **Settings > Add from Browser**. ClaudeLimits adds the accounts it does not know yet.
 
 With two or more accounts, the popover shows one card per account with its email address. You can give each account a title in settings; team accounts start with the company name. Alerts begin with the title, or the email address when there is none. **Menu Bar Shows** sets what the icon displays:
 

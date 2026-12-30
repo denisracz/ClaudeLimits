@@ -26,7 +26,7 @@ enum AppError: LocalizedError {
         case .keychainError(let error):
             return error.localizedDescription
         case .sessionKeyInvalid:
-            return "Your Claude session has expired."
+            return "Your Claude session has ended. Signing out in the browser also ends it here."
         case .apiResponseInvalid:
             return "Unable to parse usage data from server."
         case .organizationNotFound:
