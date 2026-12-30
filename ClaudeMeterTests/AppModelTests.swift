@@ -133,6 +133,33 @@ final class AppModelTests: XCTestCase {
         XCTAssertNil(notificationService.lastEvaluatedUsageData)
     }
 
+    func test_refreshingUsage_withUnreadableResponse_doesNotAskForNewSessionKey() async {
+        let appModel = makeAppModel(failingWith: AppError.apiResponseInvalid)
+
+        await appModel.refreshUsage(forceRefresh: true)
+
+        XCTAssertNotNil(appModel.errorMessage)
+        XCTAssertFalse(appModel.needsSessionKeyUpdate)
+    }
+
+    func test_refreshingUsage_withInvalidServerResponse_doesNotAskForNewSessionKey() async {
+        let appModel = makeAppModel(failingWith: AppError.networkError(.invalidResponse))
+
+        await appModel.refreshUsage(forceRefresh: true)
+
+        XCTAssertNotNil(appModel.errorMessage)
+        XCTAssertFalse(appModel.needsSessionKeyUpdate)
+    }
+
+    func test_refreshingUsage_withRejectedSessionKey_asksForNewSessionKey() async {
+        let appModel = makeAppModel(failingWith: AppError.sessionKeyInvalid)
+
+        await appModel.refreshUsage(forceRefresh: true)
+
+        XCTAssertNotNil(appModel.errorMessage)
+        XCTAssertTrue(appModel.needsSessionKeyUpdate)
+    }
+
     func test_refreshingUsage_hidesUsageWhenSetupIncomplete() async {
         let usageService = UsageServiceStub(fetchUsageResult: .failure(TestError(message: TestConstants.unexpectedErrorMessage)))
         let notificationService = NotificationServiceSpy()
@@ -415,4 +442,15 @@ private func makeUsageData(percentage: Double) -> UsageData {
         sonnetUsage: nil,
         lastUpdated: Date()
     )
+}
+@MainActor
+private func makeAppModel(failingWith error: Error) -> AppModel {
+    let appModel = AppModel(
+        settingsRepository: SettingsRepositoryFake(),
+        keychainRepository: KeychainRepositoryFake(),
+        usageService: UsageServiceStub(fetchUsageResult: .failure(error)),
+        notificationService: NotificationServiceSpy()
+    )
+    appModel.isSetupComplete = true
+    return appModel
 }

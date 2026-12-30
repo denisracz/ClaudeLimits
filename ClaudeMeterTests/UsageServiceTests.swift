@@ -223,7 +223,7 @@ final class UsageServiceTests: XCTestCase {
         )
     }
 
-    func test_usageFetch_withMalformedResetAt_surfacesInvalidResponse() async throws {
+    func test_usageFetch_withMalformedResetAt_reportsUnreadableResponse() async throws {
         let responseData = try makeUsageResponseData(
             sessionUtilization: TestConstants.sessionPercentage,
             weeklyUtilization: TestConstants.weeklyPercentage,
@@ -256,12 +256,9 @@ final class UsageServiceTests: XCTestCase {
 
         do {
             _ = try await service.fetchUsage(forceRefresh: true)
-            XCTFail("Expected invalidResponse error")
-        } catch AppError.networkError(let networkError) {
-            if case .invalidResponse = networkError {
-                return
-            }
-            XCTFail("Expected invalidResponse error")
+            XCTFail("Expected apiResponseInvalid error")
+        } catch AppError.apiResponseInvalid {
+            return
         } catch {
             XCTFail("Unexpected error: \(error)")
         }

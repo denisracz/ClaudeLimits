@@ -19,6 +19,8 @@ final class AppModel {
     var isLoading: Bool = false
     var isRefreshing: Bool = false
     var errorMessage: String?
+    /// True only when Claude rejected the stored session key
+    var needsSessionKeyUpdate: Bool = false
     var isSetupComplete: Bool = false
     var isReady: Bool = false
 
@@ -99,6 +101,7 @@ final class AppModel {
         }
         isRefreshing = true
         errorMessage = nil
+        needsSessionKeyUpdate = false
 
         defer {
             isLoading = false
@@ -114,6 +117,9 @@ final class AppModel {
             )
         } catch {
             errorMessage = error.localizedDescription
+            if case AppError.sessionKeyInvalid = error {
+                needsSessionKeyUpdate = true
+            }
         }
     }
 
@@ -173,6 +179,7 @@ final class AppModel {
         isSetupComplete = false
         usageData = nil
         errorMessage = nil
+        needsSessionKeyUpdate = false
         refreshTask?.cancel()
     }
 

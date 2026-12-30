@@ -104,6 +104,9 @@ actor UsageService: UsageServiceProtocol {
             } catch NetworkError.authenticationFailed {
                 Self.logger.error("Authentication failed - session key invalid")
                 throw AppError.sessionKeyInvalid
+            } catch let error as MappingError {
+                Self.logger.error("Unexpected usage response: \(error.localizedDescription)")
+                throw AppError.apiResponseInvalid
             } catch let error as URLError where error.code == .timedOut ||
                                                error.code == .cannotConnectToHost ||
                                                error.code == .networkConnectionLost ||

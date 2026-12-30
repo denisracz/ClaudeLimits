@@ -68,8 +68,8 @@ struct UsagePopoverView: View {
                         }
                         .buttonStyle(.bordered)
 
-                        // Update Key button for authentication errors
-                        if errorMessage.contains("invalid") || errorMessage.contains("expired") || errorMessage.contains("authentication") {
+                        // Only offer a new key when Claude rejected the current one
+                        if appModel.needsSessionKeyUpdate {
                             Button("Update Session Key") {
                                 openSettingsFront()
                             }

@@ -61,6 +61,11 @@ actor NetworkService: NetworkServiceProtocol {
             if httpResponse.statusCode == 401 {
                 throw NetworkError.authenticationFailed
             }
+            // An expired session comes back as 403. Other 403s, such as a Cloudflare block,
+            // say nothing about the session key.
+            if httpResponse.statusCode == 403, responseBody.contains("account_session_invalid") {
+                throw NetworkError.authenticationFailed
+            }
             if httpResponse.statusCode == 429 {
                 throw NetworkError.rateLimitExceeded
             }
